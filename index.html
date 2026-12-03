@@ -181,7 +181,7 @@
 </script>
 
 <!-- Язык интерфейса: словарь и t() нужны всем скриптам ниже -->
-<script src="js/i18n-en.js?v=20261201-copy"></script>
+<script src="js/i18n-en.js?v=stockfish-elo-scale"></script>
 <script src="js/i18n.js"></script>
 
 <!-- Применяем тему ДО первой отрисовки -->
@@ -228,7 +228,7 @@ function homeKnightSource(accent) {
 <link rel="preload" href="assests/fonts/cormorant-garamond-600-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assests/fonts/fonts.css" />
 
-<link rel="stylesheet" href="style.css?v=44b0adf" />
+<link rel="stylesheet" href="style.css?v=stockfish-achievements" />
 </head>
 <body>
 
@@ -454,30 +454,32 @@ function homeKnightSource(accent) {
 <!-- ============ МОДАЛКА: ЦВЕТ + СЛОЖНОСТЬ ============ -->
 <div id="colorModal" class="modal-overlay hidden">
   <div class="modal neumorphic-raised wide difficulty-modal" role="dialog" aria-modal="true" aria-labelledby="difficultyTitle" data-keyboard-modal>
-    <div class="h2" role="heading" aria-level="2" id="difficultyTitle">Против нейросети</div>
-    <p class="modal-sub">За кого играете вы? Нейросеть возьмёт себе оставшийся цвет.</p>
+    <div class="h2" role="heading" aria-level="2" id="difficultyTitle">Против Stockfish</div>
 
     <div class="diff-section">
       <span class="diff-section-label">Ваш цвет</span>
       <div class="color-choice-row">
         <button type="button" class="color-choice-btn" data-color="w" aria-pressed="false">
-          <span class="color-choice-swatch color-choice-white"></span>Белые<span class="choice-check" aria-hidden="true">✓</span>
+          <span class="color-choice-swatch color-choice-white"></span>Белые
         </button>
         <button type="button" class="color-choice-btn" data-color="b" aria-pressed="false">
-          <span class="color-choice-swatch color-choice-black"></span>Чёрные<span class="choice-check" aria-hidden="true">✓</span>
+          <span class="color-choice-swatch color-choice-black"></span>Чёрные
         </button>
       </div>
     </div>
 
     <div class="diff-section">
-      <span class="diff-section-label">Сила Stockfish (рейтинг)</span>
-      <!-- 12 уровней рисует js/home-screen.js (renderAiLevels) -->
-      <div id="aiLevelGrid" class="diff-choice-row diff-level-grid"></div>
+      <div class="ai-level-heading">
+        <span class="diff-section-label" id="aiLevelGridLabel">Сила Stockfish</span>
+        <span id="aiLevelRating" class="ai-level-rating" aria-live="polite"></span>
+      </div>
+      <div id="aiLevelGrid" class="ai-level-grid" role="group" aria-labelledby="aiLevelGridLabel"></div>
+      <p class="ai-level-hint">Знаете правила и только начинаете? Попробуйте 400.</p>
     </div>
 
     <div class="modal-actions">
-      <button id="startAiGameBtn" class="btn btn-accent" type="button">Начать игру</button>
       <button id="colorModalBackBtn" class="btn btn-ghost" type="button">Назад</button>
+      <button id="startAiGameBtn" class="btn btn-accent" type="button">Начать</button>
     </div>
   </div>
 </div>
@@ -1588,7 +1590,7 @@ function homeKnightSource(accent) {
 
 <!-- Основной скрипт приложения -->
 <script src="js/achievement-icons.js"></script>
-<script src="achievements.js"></script>
+<script src="achievements.js?v=achievement-notifications"></script>
 <script src="vendor/supabase-js-2.118.0.js"></script>
 <!-- Логика приложения. Это обычные скрипты с общими глобальными именами,
      поэтому порядок важен: файл может сразу при загрузке пользоваться только
@@ -1605,14 +1607,14 @@ function homeKnightSource(accent) {
 <script src="js/engine.js"></script>
 <script src="js/ai-prompts.js"></script>
 <script src="js/loading-screen.js"></script>
-<script src="js/home-screen.js?v=44b0adf"></script>
+<script src="js/home-screen.js?v=stockfish-elo-motion"></script>
 <script src="js/openings.js"></script>
 <script src="js/characters.js?v=44b0adf"></script>
 <script defer src="js/character-name-catalog.js"></script>
 <script defer src="js/character-name-suggestion.js"></script>
 <script src="js/history.js?v=44b0adf"></script>
 <script src="js/home-background.js"></script>
-<script src="js/game.js?v=44b0adf"></script>
+<script src="js/game.js?v=stockfish-panorama"></script>
 <script src="js/opponents.js?v=44b0adf"></script>
 <script src="js/chat.js?v=44b0adf"></script>
 <script src="js/analysis.js"></script>
@@ -1624,7 +1626,7 @@ function homeKnightSource(accent) {
 <script src="js/settings.js?v=44b0adf"></script>
 <script src="js/profile-frames.js"></script>
 <script src="js/account.js"></script>
-<script src="js/side-panel.js"></script>
+<script src="js/side-panel.js?v=achievement-notifications"></script>
 <script src="js/side-panel-views.js?v=44b0adf"></script>
 <script src="js/onboarding.js"></script>
 <script src="js/main.js?v=44b0adf"></script>

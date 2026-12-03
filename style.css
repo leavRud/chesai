@@ -2720,7 +2720,26 @@ html.dark .ac-errors .is-blunder { color: #F08080; }
   transition: opacity 0.35s ease, transform 0.35s ease;
 }
 .achv-toast.show { opacity: 1; transform: translateX(0) scale(1); }
-.achv-toast.hide { opacity: 0; transform: translateX(30px) scale(0.96); }
+.achv-toast.hide { opacity: 0; transform: translateX(30px) scale(0.96); pointer-events: none; }
+.achv-toast:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.achv-toast-body > span { display: block; }
+.achv-card.is-toast-target {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+  animation: achv-toast-highlight 1.3s ease-out;
+}
+@keyframes achv-toast-highlight {
+  from { background-color: color-mix(in srgb, var(--gold) 28%, var(--bg-alt)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .achv-card.is-toast-target { animation: none; }
+}
+html.lite .achv-card.is-toast-target { animation: none; }
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  pointer-events: auto;
 .achv-toast-icon {
   flex: none;
   width: 40px;
@@ -4385,23 +4404,149 @@ html.is-vk .chat-quota-buy { display: none !important; }
 .result-rating[data-trend="up"] { color: #5CB87A; }
 .result-rating[data-trend="down"] { color: #E05555; }
 
-/* 12 уровней Stockfish: сетка 4×3 (js/home-screen.js, renderAiLevels) */
-.diff-level-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.diff-level-grid .diff-choice-btn { flex-direction: column; gap: 2px; padding: 9px 4px; }
-.diff-level-grid .diff-choice-name { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
-.diff-level-grid .diff-elo { font-size: 11px; font-weight: 500; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.diff-novice .diff-dot  { background: #5FAE6E; }
-.diff-amateur .diff-dot { background: #A9B84A; }
-.diff-club .diff-dot    { background: #D9A441; }
-.diff-master .diff-dot  { background: #D9773F; }
-.diff-max .diff-dot     { background: #C0574F; }
-.diff-novice.is-active  { border-color: #5FAE6E; }
-.diff-amateur.is-active { border-color: #A9B84A; }
-.diff-club.is-active    { border-color: #D9A441; }
-.diff-master.is-active  { border-color: #D9773F; }
-.diff-max.is-active     { border-color: #C0574F; }
-@media (max-width: 440px) {
-  .diff-level-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* Выбор силы Stockfish */
+#colorModal { padding: clamp(8px, 3vw, 20px); }
+.modal.difficulty-modal {
+  max-width: 560px;
+  max-height: 90dvh;
+  padding: clamp(16px, 4vw, 28px);
+  overscroll-behavior: contain;
+}
+.modal.difficulty-modal .h2 { margin: 0 0 14px; }
+
+.ai-level-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.ai-level-heading .diff-section-label { margin-bottom: 0; }
+.ai-level-rating { color: var(--text); font-size: 13px; font-weight: 700; }
+.ai-level-grid {
+  --elo-column-gap: 4px;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 4px var(--elo-column-gap);
+  margin-top: 5px;
+  isolation: isolate;
+}
+.ai-level-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  min-width: 0;
+  padding: 49px 0 5px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: 700 12px/1.3 var(--font-body);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.ai-level-bar {
+  position: relative;
+  width: 76%;
+  height: calc(30px + 8px * var(--level-step));
+  border: 1px solid color-mix(in srgb, var(--gold) 36%, transparent);
+  border-radius: 5px 5px 2px 2px;
+  background: linear-gradient(var(--gold-soft), transparent), var(--bg-alt);
+  transition: background-color .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.ai-level-button:hover { background: var(--gold-soft); }
+.ai-level-button:hover .ai-level-bar { background-color: var(--gold-soft); }
+.ai-level-button[aria-pressed="true"] .ai-level-bar {
+  border-color: var(--gold);
+  background-color: var(--gold);
+  background-image: linear-gradient(color-mix(in srgb, white 22%, transparent), transparent);
+  box-shadow: 0 0 16px var(--gold-soft), 0 0 0 2px var(--gold-soft);
+}
+.ai-level-button[aria-pressed="true"] .ai-level-number {
+  text-decoration: underline 2px;
+  text-underline-offset: 3px;
+}
+.ai-level-button:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
+.ai-level-knight {
+  position: absolute;
+  z-index: 1;
+  bottom: 100%;
+  left: 50%;
+  width: 60px;
+  height: 40px;
+  translate: -50% 0;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 4px #0006) drop-shadow(0 0 7px var(--gold-soft));
+}
+.ai-level-knight > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 12%;
+  background: var(--gold);
+  mask: url("./assests/knight-light-gold.webp") center bottom / contain no-repeat;
+}
+.ai-level-grid > .ai-level-knight { visibility: hidden; }
+.ai-player-elo-track {
+  --elo-fraction: var(--elo-position);
+  --elo-x: clamp(2px, calc(var(--elo-fraction) * (100% + var(--elo-column-gap)) - var(--elo-column-gap) / 2), calc(100% - 2px));
+  --elo-tag-width: 120px;
+  position: relative;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  height: 39px;
+  color: var(--text);
+  background: linear-gradient(90deg, transparent, currentColor var(--elo-x), transparent) 0 0 / 100% 1px no-repeat;
+}
+.ai-player-elo-track::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: var(--elo-x);
+  width: 2px;
+  height: 14px;
+  translate: -50% 0;
+  background: currentColor;
+  border-radius: 2px;
+}
+.ai-player-elo {
+  position: absolute;
+  top: 10px;
+  left: clamp(0px, calc(var(--elo-x) - var(--elo-tag-width) / 2), calc(100% - var(--elo-tag-width)));
+  width: var(--elo-tag-width);
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border: 1px solid color-mix(in srgb, currentColor 50%, transparent);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--text) 7%, var(--bg-alt));
+  font-size: 11px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.ai-player-elo strong {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.ai-level-hint { margin: 8px 0 0; color: var(--text); opacity: .8; font-size: 12px; }
+.difficulty-modal .color-choice-btn { min-height: 44px; padding: 8px 6px; }
+.modal.wide.difficulty-modal .modal-actions { display: flex; flex-direction: row; justify-content: flex-end; gap: 8px; }
+.modal.wide.difficulty-modal .modal-actions .btn { width: auto; min-height: 44px; }
+.difficulty-modal #startAiGameBtn { padding-inline: 24px; }
+@media (max-width: 540px) {
+  .ai-level-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: 5px; }
+  .ai-player-elo-track { --elo-fraction: var(--elo-position-narrow); }
+  .ai-player-elo-track[data-row="lower"] { grid-row: 3; }
+  .ai-level-button { padding-top: 44px; }
+  .ai-level-bar { height: calc(24px + 6px * var(--level-step)); }
+  .ai-level-knight { width: 54px; height: 36px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-level-bar { transition: none; }
 }
 
 /* Ничья по соглашению (js/draws.js) */
@@ -4417,6 +4562,7 @@ html.is-vk .chat-quota-buy { display: none !important; }
   background: var(--bg-alt);
   box-shadow: var(--sd-sm);
   border: 1px solid rgba(217, 164, 65, 0.45);
+html.lite .ai-level-bar { transition: none; }
   animation: drawOfferIn 0.25s ease-out;
 }
 .draw-offer-icon {

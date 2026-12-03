@@ -117,7 +117,7 @@ function initGame(saved = null) {
   $id('chatInput').placeholder = defaultChatPlaceholder();
   const playerColorName = state.playerColor === 'w' ? t('белыми') : t('чёрными');
   if (state.mode === 'ai') {
-    $id('modeLabel').textContent = t('Против нейросети · вы играете {color}', { color: playerColorName });
+    $id('modeLabel').textContent = t('Против Stockfish · вы играете {color}', { color: playerColorName });
     $id('chatTitle').textContent = t('Диалог с нейросетью');
     $id('chatHint').textContent = t('Можно спросить в любой момент партии');
   } else if (state.mode === 'characters' && state.character) {

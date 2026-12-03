@@ -481,8 +481,6 @@ const Achievements = (function () {
       events: ['gameStart'], check: ({ payload }) => !!(payload.character && /мистер\s*бист|mr\.?\s*beast/i.test(payload.character.name || '')) },
     { id: 'char_carlsen', category: 'secret', icon: 'brain', reward: 1, name: 'Лучший в истории', desc: 'Сыграть партию против персонажа Магнуса Карлсена.', secret: true,
       events: ['gameStart'], check: ({ payload }) => !!(payload.character && /магнус|карлсен|magnus|carlsen/i.test(payload.character.name || '')) },
-    { id: 'home_enemy_slayer1', category: 'secret', icon: 'bug', reward: 1, name: 'Убийца', desc: 'Убить 10 вражеских фигур на главном экране конями.', secret: true,
-      events: ['homeEnemyKill'], check: ({ stats }) => stats.homeEnemiesKilled >= 10 },
     { id: 'home_enemy_slayer2', category: 'secret', icon: 'meat', reward: 5, name: 'Пожиратель врагов', desc: 'Убить 1000 вражеских фигур на главном экране конями.', secret: true,
       events: ['homeEnemyKill'], check: ({ stats }) => stats.homeEnemiesKilled >= 1000 },
   ];
@@ -585,26 +583,42 @@ const Achievements = (function () {
     const def = toastQueue.shift();
     toastShowing = true;
     const container = ensureToastContainer();
-    const el = document.createElement('div');
+    const el = document.createElement('button');
+    el.type = 'button';
     el.className = `achv-toast achv-tier-${def.reward}`;
     el.innerHTML = `
-      <div class="achv-toast-icon">${achievementIconSvg(def.icon)}</div>
-      <div class="achv-toast-body">
-        <div class="achv-toast-title">${t('Новое достижение')}</div>
-        <div class="achv-toast-name">${escapeHtmlLocal(def.name)}</div>
-        <div class="achv-toast-desc">${escapeHtmlLocal(def.secret ? t('Секретное достижение открыто') : def.desc)}</div>
-      </div>`;
+      <span class="achv-toast-icon" aria-hidden="true">${achievementIconSvg(def.icon)}</span>
+      <span class="achv-toast-body">
+        <span class="achv-toast-title">${t('Новое достижение')}</span>
+        <span class="achv-toast-name">${escapeHtmlLocal(def.name)}</span>
+        <span class="achv-toast-desc">${escapeHtmlLocal(def.secret ? t('Секретное достижение открыто') : def.desc)}</span>
+      </span>`;
     container.appendChild(el);
     requestAnimationFrame(() => el.classList.add('show'));
-    setTimeout(() => {
+    let timer;
+    function dismiss() {
+      if (el.disabled) return;
+      clearTimeout(timer);
       el.classList.remove('show');
       el.classList.add('hide');
+      el.disabled = true;
       setTimeout(() => {
         el.remove();
         toastShowing = false;
         processToastQueue();
       }, 350);
-    }, 3400);
+    }
+    function scheduleDismiss() {
+      clearTimeout(timer);
+      if (!el.disabled && !el.matches(':hover, :focus')) timer = setTimeout(dismiss, 3400);
+    }
+    el.addEventListener('click', () => {
+      if (openAchievementCard(def.id)) dismiss();
+    });
+    for (const event of ['pointerenter', 'pointerleave', 'focus', 'blur']) {
+      el.addEventListener(event, scheduleDismiss);
+    }
+    scheduleDismiss();
   }
 
   function ensureToastContainer() {

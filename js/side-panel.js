@@ -121,7 +121,7 @@ function renderAchievementsGrid() {
       progressHtml = `<div class="achv-progress"><div class="achv-progress-bar" style="width:${pct}%"></div></div>
         <div class="achv-progress-label">${Math.min(p.current, p.goal)} / ${p.goal}</div>`;
     }
-    return `<div class="achv-card achv-tier-${hideInfo ? 'hidden' : def.reward} ${unlocked ? 'is-unlocked' : 'is-locked'} ${def.secret ? 'is-secret' : ''}">
+    return `<div class="achv-card achv-tier-${hideInfo ? 'hidden' : def.reward} ${unlocked ? 'is-unlocked' : 'is-locked'} ${def.secret ? 'is-secret' : ''}" data-achievement-id="${escapeHtml(def.id)}" tabindex="-1">
       <div class="achv-card-icon">${icon}</div>
       <div class="achv-card-name">${escapeHtml(name)}</div>
       <div class="achv-card-desc">${escapeHtml(desc)}</div>
@@ -299,6 +299,20 @@ async function handleProfileEditSave() {
    отображения достижений в приложении. */
 function openAchievementsFromMenu() {
   navigateTo('achievements');
+}
+
+function openAchievementCard(id) {
+  if (!confirmLeaveProfileEdit()) return false;
+  if (!$id('menuOverlay')?.classList.contains('open')) openSidePanel();
+  openAchievementsFromMenu();
+  const card = $id('achievementsGridContainer').querySelector(`[data-achievement-id="${CSS.escape(id)}"]`);
+  if (!card) return true;
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
+    || document.documentElement.classList.contains('lite');
+  card.focus({ preventScroll: true });
+  card.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'instant' : 'smooth' });
+  card.classList.add('is-toast-target');
+  return true;
 }
 
 /* ---- Статистика ---- */

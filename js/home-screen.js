@@ -102,6 +102,8 @@ $id('homePlayText').addEventListener('click', () => {
   } else {
     resetDifficultyChoice();
     showModal('colorModal');
+    $id('colorModal').querySelector('.difficulty-modal').scrollTop = 0;
+    $id('aiLevelGrid').querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
   }
 });
 
@@ -144,31 +146,103 @@ function aiLevelFromElo(elo) {
 function renderAiLevels() {
   const box = $id('aiLevelGrid');
   if (!box || box.childElementCount) return;
-  box.innerHTML = AI_LEVELS.map(l => `<button type="button" class="diff-choice-btn diff-level diff-${l.group}" data-level="${l.id}" aria-pressed="false">
-      <span class="diff-choice-name"><span class="diff-dot"></span>${l.max ? escapeHtml(t('Макс.')) : l.elo}</span>
-      <span class="diff-elo">${escapeHtml(t(AI_GROUP_LABEL[l.group]))}</span>
-    </button>`).join('');
-  box.querySelectorAll('.diff-choice-btn').forEach(btn => {
+  box.innerHTML = AI_LEVELS.map(level => `<button type="button" class="ai-level-button" data-level="${level.id}"
+      style="--level-step: ${level.id - 1}" aria-pressed="false"
+      aria-label="${escapeHtml(level.max ? t('Полная сила') : aiLevelLabel(level))}">
+      <span class="ai-level-bar" aria-hidden="true"></span>
+      <span class="ai-level-number">${level.max ? escapeHtml(t('Макс.')) : level.elo}</span>
+    </button>`).join('') + `
+    <span id="aiLevelPiece" class="ai-level-knight" aria-hidden="true"><span></span></span>
+    <div id="aiPlayerEloTrack" class="ai-player-elo-track hidden">
+      <div id="aiPlayerElo" class="ai-player-elo">
+        <span>${escapeHtml(t('Ваше Эло'))}</span><strong></strong>
+      </div>
+    </div>`;
+  box.querySelectorAll('.ai-level-button').forEach(btn => {
     btn.addEventListener('click', () => {
       playSound('ui');
-      chosenLevel = parseInt(btn.dataset.level, 10);
-      syncAiLevelButtons();
-      updateStartAiBtn();
+      chosenLevel = Number(btn.dataset.level);
+      syncAiLevelChoice(true);
     });
   });
 }
-function syncAiLevelButtons() {
-  document.querySelectorAll('#aiLevelGrid .diff-choice-btn').forEach(b => {
-    const active = parseInt(b.dataset.level, 10) === chosenLevel;
-    b.classList.toggle('is-active', active);
-    b.setAttribute('aria-pressed', String(active));
+function syncAiLevelChoice(animate = false) {
+  const level = aiLevelById(chosenLevel);
+  const grid = $id('aiLevelGrid');
+  const piece = $id('aiLevelPiece');
+  const silhouette = piece.firstElementChild;
+  const active = grid.querySelector(`[data-level="${level.id}"] .ai-level-bar`);
+  if (animate && piece.parentElement === active) return;
+  const moving = animate && !MODE_PILL_REDUCED_MOTION.matches && !document.documentElement.classList.contains('lite');
+  const from = moving ? piece.getBoundingClientRect() : null;
+  const initialTilt = moving ? parseFloat(getComputedStyle(silhouette).rotate) || 0 : 0;
+  piece.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
+  grid.querySelectorAll('.ai-level-button').forEach(btn => {
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.level) === level.id));
   });
+  $id('aiLevelRating').textContent = level.max ? t('Полная сила') : aiLevelLabel(level);
+  if (piece.parentElement !== active) active.append(piece);
+  if (!from) return;
+
+  const to = piece.getBoundingClientRect();
+  const dx = from.left - to.left;
+  const dy = from.top - to.top;
+  const distance = Math.hypot(dx, dy);
+  const rise = Math.min(42, 19 + distance * 0.08);
+  // На телефоне при переходе между рядами одной колонки дуга выгибается вбок.
+  const column = (level.id - 1) % 6;
+  const side = Math.max(0, 23 - Math.abs(dx)) * (column < 3 ? 1 : -1);
+  const tilt = (Math.abs(dx) >= 23 ? -Math.sign(dx) : Math.sign(side)) * 42;
+  const positions = [];
+  const rotations = [];
+  for (let frame = 0; frame <= 20; frame++) {
+    const progress = frame / 20;
+    const arc = 4 * progress * (1 - progress);
+    const x = dx * (1 - progress) + side * arc;
+    const y = dy * (1 - progress) - rise * arc;
+    const angle = initialTilt * (1 - progress) ** 3 + tilt * Math.sin(Math.PI * progress) ** 1.4;
+    positions.push({ transform: `translate(${x}px, ${y}px)` });
+    rotations.push({ rotate: `${angle}deg` });
+  }
+  const timing = { duration: Math.min(640, 450 + distance * 0.38), easing: 'cubic-bezier(.36, 0, .28, 1)' };
+  piece.animate(positions, timing);
+  silhouette.animate(rotations, timing);
+}
+
+function renderAiPlayerElo() {
+  const grid = $id('aiLevelGrid');
+  const track = $id('aiPlayerEloTrack');
+  const elo = getAccount()?.elo;
+  track.classList.toggle('hidden', !Number.isFinite(elo));
+  if (!Number.isFinite(elo)) {
+    grid.removeAttribute('aria-describedby');
+    return;
+  }
+
+  const ratedLevels = AI_LEVELS.filter(level => !level.max);
+  const upperIndex = ratedLevels.findIndex(level => level.elo >= elo);
+  let position = Math.max(0, upperIndex);
+  if (upperIndex === -1) position = ratedLevels.length - 1;
+  if (upperIndex > 0) {
+    const lower = ratedLevels[upperIndex - 1].elo;
+    const upper = ratedLevels[upperIndex].elo;
+    position = upperIndex - 1 + (elo - lower) / (upper - lower);
+  }
+
+  // На узком экране шесть столбиков в ряду. Середина 1400–1600 приходится на перенос.
+  const secondRow = position >= 5.5;
+  track.dataset.row = secondRow ? 'lower' : 'upper';
+  track.style.setProperty('--elo-position', (position + 0.5) / AI_LEVELS.length);
+  track.style.setProperty('--elo-position-narrow', (position + 0.5 - (secondRow ? 6 : 0)) / 6);
+  $id('aiPlayerElo').querySelector('strong').textContent = elo;
+  grid.setAttribute('aria-describedby', 'aiPlayerElo');
 }
 
 // Модалка открывается с готовым выбором (последний цвет и уровень, по
-// умолчанию белые и уровень 1200), поэтому «Начать игру» всегда активна.
+// умолчанию белые и уровень 1200), поэтому «Начать» всегда активна.
 function resetDifficultyChoice() {
   renderAiLevels();
+  renderAiPlayerElo();
   chosenColor = localStorage.getItem('chessLastColor') === 'b' ? 'b' : 'w';
   let saved = parseInt(localStorage.getItem('chessLastAiLevel'), 10);
   if (!AI_LEVELS.some(l => l.id === saved)) {
@@ -182,16 +256,12 @@ function resetDifficultyChoice() {
     b.classList.toggle('is-active', active);
     b.setAttribute('aria-pressed', String(active));
   });
-  syncAiLevelButtons();
+  syncAiLevelChoice();
   updateStartAiBtn();
 }
 function updateStartAiBtn() {
   const btn = $id('startAiGameBtn');
   btn.disabled = !(chosenColor && chosenLevel);
-  btn.textContent = t('Начать: {color}, {level}', {
-    color: chosenColor === 'b' ? t('чёрные') : t('белые'),
-    level: aiLevelLabel(aiLevelById(chosenLevel)),
-  });
 }
 document.querySelectorAll('#colorModal .color-choice-btn').forEach(btn => {
   btn.addEventListener('click', () => {
