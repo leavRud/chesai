@@ -4423,15 +4423,9 @@ html.is-vk .chat-quota-buy { display: none !important; }
 }
 .ai-level-heading .diff-section-label { margin-bottom: 0; }
 .ai-level-rating { color: var(--text); font-size: 13px; font-weight: 700; }
-.ai-level-wheel-ui { margin: 8px auto 0; max-width: 380px; }
-.ai-level-drum {
-  --wheel-row: 52px;
-  display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) 48px;
-  align-items: center;
-  gap: 7px;
-}
+.ai-level-wheel-ui { margin: 8px auto 0; max-width: 210px; }
 .ai-level-wheel-frame {
+  --wheel-row: 52px;
   position: relative;
   min-width: 0;
 }
@@ -4441,14 +4435,14 @@ html.is-vk .chat-quota-buy { display: none !important; }
   position: absolute;
   z-index: 1;
   top: 50%;
-  width: clamp(12px, 4vw, 22px);
-  height: 1px;
-  border-radius: 1px;
+  width: 23px;
+  height: 4px;
+  translate: 0 -50%;
   background: color-mix(in srgb, var(--text) 58%, transparent);
   pointer-events: none;
 }
-.ai-level-wheel-frame::before { left: 3px; }
-.ai-level-wheel-frame::after { right: 3px; }
+.ai-level-wheel-frame::before { left: 3px; clip-path: polygon(0 28%, 100% 50%, 0 72%); }
+.ai-level-wheel-frame::after { right: 3px; clip-path: polygon(100% 28%, 0 50%, 100% 72%); }
 .ai-level-wheel {
   position: relative;
   height: calc(3 * var(--wheel-row));
@@ -4485,18 +4479,6 @@ html.is-vk .chat-quota-buy { display: none !important; }
     scale(calc(1 - .13 * var(--wheel-distance, 1)));
 }
 .ai-level-wheel [aria-selected="true"] span { opacity: 1; }
-.ai-level-wheel-jump {
-  min-height: 44px;
-  padding: 0;
-  border: 1px solid color-mix(in srgb, var(--text) 18%, transparent);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text);
-  font: 700 11px/1 var(--font-body);
-  cursor: pointer;
-}
-.ai-level-wheel-jump:hover,
-.ai-level-wheel-jump:active { background: color-mix(in srgb, var(--text) 8%, transparent); }
 .ai-level-hint { margin: 8px 0 0; color: var(--text); opacity: .8; font-size: 12px; text-align: center; }
 .difficulty-modal .color-choice-btn { min-height: 44px; padding: 8px 6px; }
 .modal.wide.difficulty-modal .modal-actions { display: flex; flex-direction: row; justify-content: flex-end; gap: 8px; }
