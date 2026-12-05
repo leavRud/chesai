@@ -103,7 +103,11 @@ $id('homePlayText').addEventListener('click', () => {
     resetDifficultyChoice();
     showModal('colorModal');
     $id('colorModal').querySelector('.difficulty-modal').scrollTop = 0;
-    $id('aiLevelGrid').querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+    const picker = AI_LEVEL_WHEEL_MEDIA.matches
+      ? $id('aiLevelWheel')
+      : $id('aiLevelGrid').querySelector('[aria-pressed="true"]');
+    centerAiLevelWheel();
+    picker.focus({ preventScroll: true });
   }
 });
 
@@ -127,6 +131,8 @@ const AI_LEVELS = [
 ];
 const AI_GROUP_LABEL = { novice: 'новичок', amateur: 'любитель', club: 'клубный игрок', master: 'мастер', max: 'максимум' };
 const DEFAULT_AI_LEVEL = 5;
+const AI_LEVEL_WHEEL_MEDIA = matchMedia('(max-width: 600px)');
+AI_LEVEL_WHEEL_MEDIA.addEventListener('change', centerAiLevelWheel);
 
 function aiLevelById(id) { return AI_LEVELS.find(l => l.id === id) || AI_LEVELS.find(l => l.id === DEFAULT_AI_LEVEL); }
 function aiLevelSkill(level) { return level.max ? 20 : level.elo <= 1400 ? 8 : 14; }
@@ -165,6 +171,68 @@ function renderAiLevels() {
       syncAiLevelChoice(true);
     });
   });
+  renderAiLevelWheel();
+}
+
+function renderAiLevelWheel() {
+  const ui = $id('aiLevelWheelUi');
+  ui.innerHTML = `
+    <div class="ai-level-drum">
+      <button type="button" class="ai-level-wheel-jump" data-wheel-jump="${AI_LEVELS[0].id}">${AI_LEVELS[0].elo}</button>
+      <div class="ai-level-wheel-frame">
+        <div id="aiLevelWheel" class="ai-level-wheel" role="listbox" aria-labelledby="aiLevelGridLabel" tabindex="0">
+          ${AI_LEVELS.map(level => `<button type="button" tabindex="-1" role="option"
+              id="ai-wheel-level-${level.id}" data-wheel-level="${level.id}" aria-selected="false"
+              aria-label="${escapeHtml(level.max ? t('Полная сила') : aiLevelLabel(level))}">
+            <span>${level.max ? escapeHtml(t('Макс.')) : level.elo}</span>
+          </button>`).join('')}
+        </div>
+      </div>
+      <button type="button" class="ai-level-wheel-jump" data-wheel-jump="${AI_LEVELS.at(-1).id}"
+        aria-label="${escapeHtml(t('Полная сила'))}">${escapeHtml(t('Макс.'))}</button>
+    </div>
+    <p id="aiWheelPlayerElo" class="ai-level-wheel-elo hidden"><span>${escapeHtml(t('Ваше Эло'))}</span> <strong></strong></p>`;
+  const wheel = $id('aiLevelWheel');
+  const options = [...wheel.children];
+  wheel.addEventListener('scroll', () => {
+    if (!wheel.clientHeight) return;
+    const position = wheel.scrollTop / options[0].offsetHeight;
+    options.forEach((option, index) => {
+      const offset = Math.max(-2, Math.min(2, index - position));
+      option.style.setProperty('--wheel-offset', offset);
+      option.style.setProperty('--wheel-distance', Math.abs(offset));
+    });
+    const level = AI_LEVELS[Math.round(position)];
+    if (level && level.id !== chosenLevel) {
+      chosenLevel = level.id;
+      syncAiLevelChoice();
+    }
+  }, { passive: true });
+  ui.addEventListener('click', event => {
+    const button = event.target.closest('[data-wheel-level], [data-wheel-jump]');
+    if (!button) return;
+    playSound('ui');
+    chosenLevel = Number(button.dataset.wheelLevel ?? button.dataset.wheelJump);
+    centerAiLevelWheel();
+    syncAiLevelChoice();
+    if (button.hasAttribute('data-wheel-level')) wheel.focus({ preventScroll: true });
+  });
+  wheel.addEventListener('keydown', event => {
+    const index = AI_LEVELS.findIndex(level => level.id === chosenLevel);
+    const next = { ArrowUp: index - 1, ArrowDown: index + 1, Home: 0, End: AI_LEVELS.length - 1 }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    chosenLevel = AI_LEVELS[Math.max(0, Math.min(AI_LEVELS.length - 1, next))].id;
+    centerAiLevelWheel();
+    syncAiLevelChoice();
+  });
+}
+
+function centerAiLevelWheel() {
+  const wheel = $id('aiLevelWheel');
+  if (!wheel?.clientHeight) return;
+  const index = AI_LEVELS.findIndex(level => level.id === chosenLevel);
+  wheel.scrollTop = index * wheel.firstElementChild.offsetHeight;
 }
 function syncAiLevelChoice(animate = false) {
   const level = aiLevelById(chosenLevel);
@@ -181,6 +249,11 @@ function syncAiLevelChoice(animate = false) {
     btn.setAttribute('aria-pressed', String(Number(btn.dataset.level) === level.id));
   });
   $id('aiLevelRating').textContent = level.max ? t('Полная сила') : aiLevelLabel(level);
+  const wheel = $id('aiLevelWheel');
+  wheel.setAttribute('aria-activedescendant', `ai-wheel-level-${level.id}`);
+  for (const option of wheel.children) {
+    option.setAttribute('aria-selected', String(Number(option.dataset.wheelLevel) === level.id));
+  }
   if (piece.parentElement !== active) active.append(piece);
   if (!from) return;
 
@@ -189,16 +262,13 @@ function syncAiLevelChoice(animate = false) {
   const dy = from.top - to.top;
   const distance = Math.hypot(dx, dy);
   const rise = Math.min(42, 19 + distance * 0.08);
-  // На телефоне при переходе между рядами одной колонки дуга выгибается вбок.
-  const column = (level.id - 1) % 6;
-  const side = Math.max(0, 23 - Math.abs(dx)) * (column < 3 ? 1 : -1);
-  const tilt = (Math.abs(dx) >= 23 ? -Math.sign(dx) : Math.sign(side)) * 42;
+  const tilt = -Math.sign(dx) * 42;
   const positions = [];
   const rotations = [];
   for (let frame = 0; frame <= 20; frame++) {
     const progress = frame / 20;
     const arc = 4 * progress * (1 - progress);
-    const x = dx * (1 - progress) + side * arc;
+    const x = dx * (1 - progress);
     const y = dy * (1 - progress) - rise * arc;
     const angle = initialTilt * (1 - progress) ** 3 + tilt * Math.sin(Math.PI * progress) ** 1.4;
     positions.push({ transform: `translate(${x}px, ${y}px)` });
@@ -212,10 +282,13 @@ function syncAiLevelChoice(animate = false) {
 function renderAiPlayerElo() {
   const grid = $id('aiLevelGrid');
   const track = $id('aiPlayerEloTrack');
+  const wheelElo = $id('aiWheelPlayerElo');
   const elo = getAccount()?.elo;
   track.classList.toggle('hidden', !Number.isFinite(elo));
+  wheelElo.classList.toggle('hidden', !Number.isFinite(elo));
   if (!Number.isFinite(elo)) {
     grid.removeAttribute('aria-describedby');
+    $id('aiLevelWheel').removeAttribute('aria-describedby');
     return;
   }
 
@@ -229,13 +302,11 @@ function renderAiPlayerElo() {
     position = upperIndex - 1 + (elo - lower) / (upper - lower);
   }
 
-  // На узком экране шесть столбиков в ряду. Середина 1400–1600 приходится на перенос.
-  const secondRow = position >= 5.5;
-  track.dataset.row = secondRow ? 'lower' : 'upper';
   track.style.setProperty('--elo-position', (position + 0.5) / AI_LEVELS.length);
-  track.style.setProperty('--elo-position-narrow', (position + 0.5 - (secondRow ? 6 : 0)) / 6);
   $id('aiPlayerElo').querySelector('strong').textContent = elo;
+  wheelElo.querySelector('strong').textContent = elo;
   grid.setAttribute('aria-describedby', 'aiPlayerElo');
+  $id('aiLevelWheel').setAttribute('aria-describedby', wheelElo.id);
 }
 
 // Модалка открывается с готовым выбором (последний цвет и уровень, по

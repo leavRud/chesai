@@ -4532,18 +4532,92 @@ html.is-vk .chat-quota-buy { display: none !important; }
   font-size: 14px;
   font-variant-numeric: tabular-nums;
 }
+.ai-level-wheel-ui { display: none; }
 .ai-level-hint { margin: 8px 0 0; color: var(--text); opacity: .8; font-size: 12px; }
 .difficulty-modal .color-choice-btn { min-height: 44px; padding: 8px 6px; }
 .modal.wide.difficulty-modal .modal-actions { display: flex; flex-direction: row; justify-content: flex-end; gap: 8px; }
 .modal.wide.difficulty-modal .modal-actions .btn { width: auto; min-height: 44px; }
 .difficulty-modal #startAiGameBtn { padding-inline: 24px; }
-@media (max-width: 540px) {
-  .ai-level-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: 5px; }
-  .ai-player-elo-track { --elo-fraction: var(--elo-position-narrow); }
-  .ai-player-elo-track[data-row="lower"] { grid-row: 3; }
-  .ai-level-button { padding-top: 44px; }
-  .ai-level-bar { height: calc(24px + 6px * var(--level-step)); }
-  .ai-level-knight { width: 54px; height: 36px; }
+@media (max-width: 600px) {
+  .ai-level-grid { display: none; }
+  .ai-level-wheel-ui { display: block; margin-top: 9px; }
+  .ai-level-drum {
+    --wheel-row: 52px;
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) 48px;
+    align-items: center;
+    gap: 7px;
+    padding: 3px 6px;
+    border: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+    border-radius: 14px;
+    background: var(--bg-alt);
+  }
+  .ai-level-wheel-frame {
+    position: relative;
+    min-width: 0;
+  }
+  .ai-level-wheel-frame::before {
+    content: "";
+    position: absolute;
+    inset: var(--wheel-row) 0;
+    border: 1px solid color-mix(in srgb, var(--gold) 68%, transparent);
+    border-radius: 9px;
+    background: var(--gold-soft);
+    pointer-events: none;
+  }
+  .ai-level-wheel {
+    position: relative;
+    height: calc(3 * var(--wheel-row));
+    padding-block: var(--wheel-row);
+    overflow-y: auto;
+    scrollbar-width: none;
+    overscroll-behavior-y: contain;
+    scroll-snap-type: y mandatory;
+    touch-action: pan-y;
+    mask-image: linear-gradient(transparent, black 28% 72%, transparent);
+  }
+  .ai-level-wheel-frame:focus-within:has(.ai-level-wheel:focus-visible) {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
+  .ai-level-wheel [role="option"] {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: var(--wheel-row);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: 700 24px/1 var(--font-display);
+    font-variant-numeric: tabular-nums;
+    scroll-snap-align: center;
+    cursor: pointer;
+  }
+  .ai-level-wheel [role="option"] span {
+    opacity: calc(1 - .42 * var(--wheel-distance, 1));
+    transform: perspective(160px) rotateX(calc(var(--wheel-offset, 1) * -29deg))
+      scale(calc(1 - .13 * var(--wheel-distance, 1)));
+  }
+  .ai-level-wheel [aria-selected="true"] span { color: var(--text); opacity: 1; }
+  .ai-level-wheel-jump {
+    min-height: 44px;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, var(--text) 18%, transparent);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--text);
+    font: 700 11px/1 var(--font-body);
+    cursor: pointer;
+  }
+  .ai-level-wheel-jump:active { background: var(--gold-soft); }
+  .ai-level-wheel-elo {
+    margin: 8px 0 0;
+    color: var(--text);
+    font-size: 12px;
+  }
+  .ai-level-wheel-elo strong { margin-inline-start: 4px; font-variant-numeric: tabular-nums; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ai-level-bar { transition: none; }
