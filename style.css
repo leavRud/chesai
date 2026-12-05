@@ -923,19 +923,7 @@ html.dark .char-preset-elo { color: var(--accent); }
   border-radius: 999px;
   transition: width 0.4s ease;
 }
-/* Персонаж с двумя состояниями: куда черта вырастет… */
 .char-bar-ghost { opacity: 0.35; }
-/* При снижении правая дуга отмечает край более короткой полосы. */
-.char-bar-notch {
-  position: absolute;
-  top: 0;
-  height: 100%;
-  aspect-ratio: 1;
-  translate: -100% 0;
-  border: 1.5px solid var(--bg-alt);
-  border-radius: 50%;
-  clip-path: inset(0 0 0 50%);
-}
 .char-bar-value-next { display: block; opacity: 0.6; font-size: 11px; }
 .char-card-elo.has-shift { border-radius: 18px; }
 .char-card-elo-now, .char-card-elo-next { display: block; }
@@ -1781,6 +1769,26 @@ html:has(.home-oval:hover, .settings-panel:hover, .modal:hover) .home-screen {
 .home-mode-btn:not(.is-active):hover {
   color: var(--text);
 }
+.home-mode-btn[data-mode="characters"] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 32%, transparent);
+}
+.home-mode-btn[data-mode="characters"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(from var(--frame-angle, 0deg), transparent 0 57%,
+    var(--accent-soft) 67%, var(--accent) 79%, color-mix(in srgb, var(--accent) 60%, white) 82%, transparent 93%);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: frameSpin 5.2s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-mode-btn[data-mode="characters"]::before { animation: none; }
+}
+html.lite .home-mode-btn[data-mode="characters"]::before { animation: none; }
 
 /* =========================================================================
    ИКОНКА НАСТРОЕК (2D, белая на главном экране / контурная в приложении)

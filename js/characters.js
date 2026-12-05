@@ -588,24 +588,23 @@ const traitColor = (pct) => `hsl(${pct * 1.2}, 80%, 50%)`;
 const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // next — значение черты во втором состоянии персонажа (если меняется).
-// Растёт: за сплошной полосой полупрозрачная до нового значения.
-// Падает: сплошная остаётся до стартового значения, а вырез показывает,
-// до куда она опустится.
+// Сплошная полоса показывает меньшее значение, полупрозрачная — большее.
 function charBarRow(label, value, next = null) {
   const pct = clamp(value, 0, 100);
-  const changes = next != null && next !== pct;
-  const to = changes ? clamp(next, 0, 100) : pct;
-  const fill = `<span class="char-bar-fill" style="width:${pct}%; background:${traitColor(pct)};"></span>`;
-  const ghost = changes && to > pct
-    ? `<span class="char-bar-ghost" style="width:${to}%; background:${traitColor(to)};"></span>` : '';
-  const notch = changes && to < pct ? `<span class="char-bar-notch" style="left:${to}%;"></span>` : '';
+  const to = next == null ? pct : clamp(next, 0, 100);
+  const changes = to !== pct;
+  const lower = Math.min(pct, to);
+  const upper = Math.max(pct, to);
+  const fill = `<span class="char-bar-fill" style="width:${lower}%; background:${traitColor(lower)};"></span>`;
+  const ghost = changes
+    ? `<span class="char-bar-ghost" style="width:${upper}%; background:${traitColor(upper)};"></span>` : '';
   const nowLabel = traitLevelLabel(pct);
   const nextLabel = traitLevelLabel(to);
   const valueHtml = changes && nextLabel !== nowLabel
     ? `${nowLabel}<span class="char-bar-value-next">→ ${nextLabel}</span>` : nowLabel;
   return `<div class="char-bar-row">
     <span class="char-bar-label">${escapeHtml(label)}</span>
-    <span class="char-bar-track" title="${changes ? `${pct}/100 → ${to}/100` : `${pct}/100`}">${ghost}${fill}${notch}</span>
+    <span class="char-bar-track" title="${changes ? `${pct}/100 → ${to}/100` : `${pct}/100`}">${ghost}${fill}</span>
     <span class="char-bar-value">${valueHtml}</span>
   </div>`;
 }
