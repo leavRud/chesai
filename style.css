@@ -913,7 +913,6 @@ html.dark .char-preset-elo { color: var(--accent); }
   background: var(--bg-alt);
   box-shadow: var(--inset-sm);
   overflow: hidden;
-  cursor: help;
 }
 .char-bar-track { position: relative; }
 .char-bar-fill, .char-bar-ghost {
@@ -926,14 +925,16 @@ html.dark .char-preset-elo { color: var(--accent); }
 }
 /* Персонаж с двумя состояниями: куда черта вырастет… */
 .char-bar-ghost { opacity: 0.35; }
-/* …или до куда опустится — вырез в сплошной полосе */
+/* При снижении правая дуга отмечает край более короткой полосы. */
 .char-bar-notch {
   position: absolute;
   top: 0;
   height: 100%;
-  width: 3px;
-  margin-left: -1px;
-  background: var(--bg-alt);
+  aspect-ratio: 1;
+  translate: -100% 0;
+  border: 1.5px solid var(--bg-alt);
+  border-radius: 50%;
+  clip-path: inset(0 0 0 50%);
 }
 .char-bar-value-next { display: block; opacity: 0.6; font-size: 11px; }
 .char-card-elo.has-shift { border-radius: 18px; }
