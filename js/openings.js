@@ -846,6 +846,7 @@ function bookDepthForElo(elo) {
 // Ход персонажа по книге или null, если партия ушла из его вариантов.
 // Белыми он играет свою систему, чёрными — свои защиты.
 function pickBookMove(character, game, color) {
+  if (character?.chessKnowledge === 'none' || character?.chessKnowledge === 'rules') return null;
   const rep = character && character.repertoire;
   if (!rep) return null;
   const history = game.history().map(stripSanMarks);

@@ -412,10 +412,11 @@ function buildCharacterGenSystemPrompt() {
   Отвечай ТОЛЬКО валидным JSON-объектом без markdown-разметки, без пояснений, без \`\`\`.
   {
   "name": "имя персонажа",
-  "shortDescription": "одно короткое предложение о персонаже",
-  "style": "1-2 предложения о стиле игры в шахматы",
-  "white": "id системы за белых",
-  "defenses": ["id защиты против 1.e4", "id защиты против 1.d4"],
+  "chessKnowledge": "none, rules или theory",
+  "shortDescription": "одно законченное предложение, максимум 180 символов",
+  "style": "1-2 законченных предложения, максимум 320 символов",
+  "white": null,
+  "defenses": [],
   "aggression": число 0-100,
   "combination": число 0-100,
   "sacrifice": число 0-100,
@@ -425,25 +426,33 @@ function buildCharacterGenSystemPrompt() {
   "drawishness": число 0-100,
   "eloReason": "одна короткая фраза: насколько этот персонаж реально умеет играть в шахматы и почему",
   "elo": число от 400 до 2850,
-  "tone": "манера общения персонажа, коротко",
-  "persona": "кто он вне шахмат: чем живёт, что любит и не любит, о чём охотно болтает, пара характерных словечек — 2-3 предложения",
+  "tone": "манера общения персонажа, максимум 160 символов",
+  "persona": "кто он вне шахмат: чем живёт, что любит и не любит, 2-3 предложения, максимум 500 символов",
   "shift": null
   }
-  Поле "shift" — только для персонажа, чья сила прямо по описанию меняется во время партии (перегревается, устаёт, пьянеет, дочитывает учебник, звереет от потерь, подглядывает в подсказки). Всем остальным — null; не придумывай смену сам.
+  Сначала определи шахматные знания из исходного запроса и известных фактов, затем задай силу и только после этого сочини описание по этим параметрам:
+  - "none": не понимает правил и не выбирает ходы осмысленно. Обычный младенец, обычный кот или другое животное без особых способностей — "none", elo ровно 400, combination/endgame/sacrifice/caution ровно 0, white=null, defenses=[], shift=null. В игре он выбирает случайный легальный ход. 400 — технический минимум приложения. Стиль описывает случайную игру, манера речи соответствует возрасту и образу.
+  - "rules": знает ходы фигур и играет осмысленно, но дебютов не изучал. white=null, defenses=[].
+  - "theory": имеет шахматный опыт и изучал дебюты. Выбери репертуар из списков в конце.
+  Явно заданные способности важнее обычного образа: "младенец-вундеркинд, гроссмейстер" или "говорящий кот, шахматный мастер" могут иметь "theory" и высокий рейтинг. Самостоятельно такие способности не добавляй.
+  Описание, стиль, рейтинг и знания должны быть согласованы. Персонажу с "none" не приписывай расчёт, намеренные жертвы, знание дебютов или умение ставить мат. Юмор выражай через поведение и отношение к фигурам.
+  Поле "shift" — только если пользователь сам прямо описал смену силы во время партии (после определённого хода, при потере фигуры, с появлением подсказок). Одного возраста, характера, усталости как обычного свойства или известного имени недостаточно. Всем остальным — null.
   Если сила меняется, "shift" — второе состояние персонажа, а поля выше — его состояние в начале партии:
-  {"elo": число 400–2850 (отличается от начального хотя бы на 300), "aggression", "combination", "sacrifice", "caution", "endgame": числа 0-100 во втором состоянии,
+  {"source": "дословная цитата из запроса пользователя, которая прямо задаёт смену силы и её условие",
+   "elo": число 400–2850 (отличается от начального хотя бы на 300), "aggression", "combination", "sacrifice", "caution", "endgame": числа 0-100 во втором состоянии,
    "trigger": одно из {"type":"move","move":номер своего хода 5–40} — после этого хода, {"type":"queen_lost"} — когда потерял ферзя, {"type":"material_down","points":на сколько очков отстал 2–10}, {"type":"cycle","every":через сколько своих ходов 2–6} — меняется туда и обратно,
    "startNote": "каков он в начале, от второго лица: «ты исправен и считаешь варианты»",
    "shiftNote": "каким становится, от второго лица: «ты перегрелся и ходишь наугад»"}
   Когда и почему сила меняется, обязательно опиши в "shortDescription" или "style" — игрок узнаёт об этом из карточки.
   Все текстовые поля — ${AI_LANGUAGE}. Придумай образ ярко и с характером. 
   Если дано известное имя, опирайся на известные о нём черты и адаптируй их под шахматный стиль и манеру речи.
-  Имя и коронные фразы персонажа пиши так, как они звучат в официальном переводе или дубляже на этот язык (Джек Воробей и его «смекаешь?», а не «савви»), без иностранных слов, записанных русскими буквами.
-  Если дано произвольное описание — придумай персонажа с нуля строго по этому описанию, включая подходящее имя.
+  Для известного персонажа используй имя и его собственные выражения из официального перевода или дубляжа.
+  Если дано произвольное описание, создай оригинальный образ по нему. Сохрани имя, если его указал пользователь. Коронные фразы добавляй только тогда, когда пользователь явно задал их в описании.
   Числовые черты должны логично соответствовать описанию.
 
   Рейтинг elo — это реальная сила игры в шахматы, а не известность, ум, богатство или крутость персонажа. Нейросети обычно его завышают — будь строг:
-  - 400–700: не играет в шахматы, знает только как ходят фигуры; дети, животные, простоватые и легкомысленные персонажи;
+  - 400: персонаж с "none"; для него действует правило случайных ходов выше;
+  - 400–700: только освоил правила и почти не практиковался;
   - 700–1100: иногда играет с друзьями ради развлечения — так играет большинство обычных людей, в том числе знаменитостей;
   - 1100–1500: регулярно играет, знает базовые дебюты и тактику;
   - 1500–1900: сильный любитель, разряд, играет в турнирах;
@@ -456,7 +465,7 @@ function buildCharacterGenSystemPrompt() {
   Выше 1800 — только если игра в шахматы прямо известна о персонаже или указана в описании.
   Учитывай и экранизации, сериалы, игры: если там персонаж играет в шахматы на высоком уровне (Шерлок Холмс против Мориарти, Спок, Бет Хармон), это и есть его сила — ставь 1900–2500 по тому, как сильно он играет.
 
-  Дебютный репертуар выбери под характер, только id из списков ниже (атакующим — острые гамбиты и дракон, осторожным — солидные системы, новичкам — простые):
+  Дебютный репертуар только при chessKnowledge="theory": выбери под характер id из списков ниже (атакующим — острые гамбиты и дракон, осторожным — солидные системы). Для "none" и "rules" оставь white=null и defenses=[]:
   "white" — система за белых: ${openingIdsFor('w')};
   "defenses" — ровно две защиты за чёрных, одна против 1.e4: ${openingIdsFor('b', 'e4')};
   и одна против 1.d4: ${openingIdsFor('b', 'd4')}.`;
@@ -477,21 +486,35 @@ function extractJson(text) {
   return cleaned.slice(start, end + 1);
 }
 
-function normalizeCharacterProfile(p, input) {
+function characterProfileText(value, limit) {
+  const text = String(value || '').trim();
+  if (text.length <= limit) return text;
+  const prefix = text.slice(0, limit - 1);
+  const sentence = prefix.match(/^[\s\S]*[.!?…](?=\s|$)/u);
+  if (sentence) return sentence[0];
+  const boundary = prefix.lastIndexOf(' ');
+  const shortened = boundary > 0 ? prefix.slice(0, boundary) : prefix;
+  return shortened.replace(/[\s,:;—-]+$/u, '') + '…';
+}
+
+function normalizeCharacterProfile(p, input, { generated = false } = {}) {
   const clampNum = (v, min, max, def) => {
     const n = parseInt(v, 10);
     return Number.isFinite(n) ? clamp(n, min, max) : def;
   };
   const fallbackName = input.type === 'name' ? input.value : t('Загадочный соперник');
   const name = String(p.name || fallbackName).trim().slice(0, 40) || fallbackName;
+  // Поля нет в старых профилях и готовых персонажах: сохраняем их репертуар.
+  const chessKnowledge = ['none', 'rules', 'theory'].includes(p.chessKnowledge) ? p.chessKnowledge : 'theory';
   // Карточка показывает ровно те дебюты, которые персонаж разыгрывает по книге
   const ids = [p.white, ...(Array.isArray(p.defenses) ? p.defenses : [])];
-  const repertoire = resolveCharacterRepertoire(ids, p.openings);
+  const repertoire = chessKnowledge === 'theory' ? resolveCharacterRepertoire(ids, p.openings) : {};
   const profile = {
+    chessKnowledge,
     repertoire,
     name,
-    shortDescription: String(p.shortDescription || '').trim().slice(0, 180) || t('Загадочный противник со своим стилем игры.'),
-    style: String(p.style || '').trim().slice(0, 320) || t('Играет непредсказуемо, полагаясь на интуицию.'),
+    shortDescription: characterProfileText(p.shortDescription, 180) || t('Загадочный противник со своим стилем игры.'),
+    style: characterProfileText(p.style, 320) || t('Играет непредсказуемо, полагаясь на интуицию.'),
     openings: describeCharacterRepertoire(repertoire),
     aggression: clampNum(p.aggression, 0, 100, 50),
     combination: clampNum(p.combination, 0, 100, 50),
@@ -501,10 +524,20 @@ function normalizeCharacterProfile(p, input) {
     endgame: clampNum(p.endgame, 0, 100, 50),
     drawishness: clampNum(p.drawishness, 0, 100, 30),
     elo: clampNum(p.elo, 400, 2900, 1000),
-    tone: String(p.tone || '').trim().slice(0, 160) || t('Сдержанная, немногословная.'),
-    persona: String(p.persona || '').trim().slice(0, 500),
+    tone: characterProfileText(p.tone, 160) || t('Сдержанная, немногословная.'),
+    persona: characterProfileText(p.persona, 500),
   };
-  profile.shift = normalizeCharacterShift(p.shift, profile);
+  const source = typeof p.shift?.source === 'string' ? p.shift.source.trim() : '';
+  const shiftAllowed = !generated || (source !== '' && String(input.value).toLowerCase().includes(source.toLowerCase()));
+  profile.shift = shiftAllowed ? normalizeCharacterShift(p.shift, profile) : null;
+  if (chessKnowledge === 'none') {
+    profile.elo = 400;
+    profile.combination = 0;
+    profile.endgame = 0;
+    profile.sacrifice = 0;
+    profile.caution = 0;
+    profile.shift = null;
+  }
   return profile;
 }
 
@@ -556,7 +589,7 @@ async function generateCharacterProfile(input, { fresh = false } = {}) {
   } catch (e) {
     throw new Error(t('не удалось разобрать ответ нейросети'));
   }
-  return normalizeCharacterProfile(profile, input);
+  return normalizeCharacterProfile(profile, input, { generated: true });
 }
 
 function eloToSkillLevel(elo) {

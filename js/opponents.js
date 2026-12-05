@@ -442,6 +442,28 @@ async function requestCharacterMove() {
   const fen = game.fen();
   const thinkStartedAt = Date.now();
 
+  // Персонаж без знания правил выбирает из всех легальных ходов.
+  // Выбор сохраняем до ожидания, чтобы задержка не влияла на случайность хода.
+  if (characterNow().chessKnowledge === 'none') {
+    const moves = game.moves({ verbose: true });
+    const chosen = moves[Math.floor(Math.random() * moves.length)];
+    if (chosen && await waitThinkTime(thinkStartedAt, characterThinkMs(game), fen, game)) {
+      const move = moveBeforeFlag({ from: chosen.from, to: chosen.to, promotion: chosen.promotion });
+      if (move) {
+        state.lastMoveFlavor = null;
+        state.characterEloLog.push(characterNow().elo);
+        state.fenHistory.push(game.fen());
+        onMoveMade(move, false);
+      }
+    }
+    if (state.game === game) {
+      state.isThinking = false;
+      setThinkingUI(false);
+      updateStatus();
+    }
+    return;
+  }
+
   // Пока партия идёт по его защите — ходит по книге, а не по движку: так
   // дебют совпадает с тем, что написано в карточке персонажа.
   const bookSan = pickBookMove(state.character, state.game, state.aiColor);
@@ -534,6 +556,7 @@ function buildCharacterPersonaPrompt({ forDrawDecision = false } = {}) {
   return `Ты — ${c.name}. ${c.shortDescription}
 Прямо сейчас ты сидишь за шахматной доской напротив человека, играешь с ним партию и переговариваешься. Он и есть твой соперник; дальше он называется «собеседник».${playerName ? ` Его настоящее имя — ${playerName}.` : ''} Кроме вас двоих здесь никого нет. Ты живая личность со своим характером, юмором и настроением, а не бот.
 Как ты играешь: ${c.style}
+${c.chessKnowledge === 'none' ? 'Ты не понимаешь шахматных правил и выбираешь фигуры наугад. Реагируй в рамках своего образа, возраста и речи. Расчёт вариантов, дебютные знания и осмысленные комбинации тебе недоступны.' : ''}
 Как ты говоришь: ${c.tone}${c.persona ? `\nО тебе: ${c.persona}` : ''}${c.shift ? `\nТвоё состояние сейчас: ${characterStateNote(c)} Веди себя и отвечай в этом состоянии. Не называй цифры рейтинга и силы игры.` : ''}
 
 Правила:
@@ -856,6 +879,7 @@ async function generateCharacterEndSummary(resultText, outcome, reason = 'over')
   const moments = collectKeyMoments();
   const prompt = `Ты — ${c.name}. ${c.shortDescription}
 Как ты играешь: ${c.style}
+${c.chessKnowledge === 'none' ? 'Ты не понимаешь шахматных правил и выбираешь фигуры наугад. Реагируй в рамках своего образа, возраста и речи. Расчёт вариантов, дебютные знания и осмысленные комбинации тебе недоступны.' : ''}
 Как ты говоришь: ${c.tone}
 Ты только что доиграл партию в шахматы с соперником. Итог: ${characterOutcomeLine(outcome, reason)}.
 История партии (PGN): ${pgn || '—'}
