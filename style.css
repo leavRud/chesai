@@ -4435,7 +4435,7 @@ html.is-vk .chat-quota-buy { display: none !important; }
   position: absolute;
   z-index: 1;
   top: 50%;
-  width: 23px;
+  width: 38px;
   height: 4px;
   translate: 0 -50%;
   background: color-mix(in srgb, var(--text) 58%, transparent);
