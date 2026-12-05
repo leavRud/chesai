@@ -936,7 +936,7 @@ html.dark .char-preset-elo { color: var(--accent); }
   fill: none;
   stroke: #302e31;
   stroke-width: 1.35;
-  mask-image: linear-gradient(transparent 12%, #000 24% 76%, transparent 88%);
+  mask-image: linear-gradient(transparent 4%, #000 18% 82%, transparent 96%);
   pointer-events: none;
 }
 .char-bar-ghost { opacity: 0.35; }
