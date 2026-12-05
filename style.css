@@ -923,6 +923,21 @@ html.dark .char-preset-elo { color: var(--accent); }
   border-radius: 999px;
   transition: width 0.4s ease;
 }
+.char-bar-fill {
+  overflow: hidden;
+  background-image: linear-gradient(180deg, #fff2, transparent 55%, #0002);
+}
+.char-bar-cut {
+  position: absolute;
+  top: 0;
+  width: 8px;
+  height: 100%;
+  translate: -6px 0;
+  fill: none;
+  stroke: #302e31;
+  stroke-width: 1.65;
+  pointer-events: none;
+}
 .char-bar-ghost { opacity: 0.35; }
 .char-bar-value-next { display: block; opacity: 0.6; font-size: 11px; }
 .char-card-elo.has-shift { border-radius: 18px; }

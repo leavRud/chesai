@@ -588,16 +588,17 @@ const traitColor = (pct) => `hsl(${pct * 1.2}, 80%, 50%)`;
 const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // next — значение черты во втором состоянии персонажа (если меняется).
-// Сплошная полоса показывает меньшее значение, полупрозрачная — большее.
+// Сплошная полоса показывает текущее значение, полупрозрачная — только рост.
 function charBarRow(label, value, next = null) {
   const pct = clamp(value, 0, 100);
   const to = next == null ? pct : clamp(next, 0, 100);
   const changes = to !== pct;
-  const lower = Math.min(pct, to);
-  const upper = Math.max(pct, to);
-  const fill = `<span class="char-bar-fill" style="width:${lower}%; background:${traitColor(lower)};"></span>`;
-  const ghost = changes
-    ? `<span class="char-bar-ghost" style="width:${upper}%; background:${traitColor(upper)};"></span>` : '';
+  const cut = to > 0 && to < pct
+    ? `<svg class="char-bar-cut" viewBox="0 0 8 10" preserveAspectRatio="none" aria-hidden="true"
+        style="left:${to / pct * 100}%"><path d="M .9 -.1 A 5.1 5.1 0 0 1 .9 10.1"/></svg>` : '';
+  const fill = `<span class="char-bar-fill" style="width:${pct}%; background-color:${traitColor(pct)};">${cut}</span>`;
+  const ghost = to > pct
+    ? `<span class="char-bar-ghost" style="width:${to}%; background-color:${traitColor(to)};"></span>` : '';
   const nowLabel = traitLevelLabel(pct);
   const nextLabel = traitLevelLabel(to);
   const valueHtml = changes && nextLabel !== nowLabel
