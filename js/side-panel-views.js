@@ -126,7 +126,7 @@ function initAuth() {
     hideModal('authModal');
   });
 
-  // Открываем модалку всегда на вкладке "Вход"
+  // Начальное состояние формы.
   switchAuthTab('login');
 }
 
@@ -148,7 +148,9 @@ function setAuthMode(mode) {
   tabLogin.setAttribute('aria-selected', String(isLogin));
   tabRegister.setAttribute('aria-selected', String(mode === 'register'));
   Object.entries(AUTH_MODES).forEach(([key, m]) => $id(m.form).classList.toggle('hidden', key !== mode));
-  document.querySelector('#authModal .auth-modal').classList.toggle('is-recovery', !['login', 'register'].includes(mode));
+  const modal = $id('authModal').querySelector('.auth-modal');
+  modal.classList.toggle('is-recovery', !['login', 'register'].includes(mode));
+  modal.scrollTop = 0;
   $id('authModalTitle').textContent = t(AUTH_MODES[mode].title);
   clearAuthErrors();
 }

@@ -99,6 +99,7 @@ function gameTourSteps() {
   const steps = [
     {
       target: '#board',
+      interactive: true,
       title: state.mode === 'friend' ? t('Ходите по очереди') : t('Как ходить'),
       text: t('Перетащите фигуру на нужную клетку — или нажмите на фигуру, а потом на клетку.'),
       pad: 6,
@@ -190,6 +191,8 @@ function goToTourStep(index) {
   const step = tour.steps[index];
   const { els } = tour;
   const last = index === tour.steps.length - 1;
+  els.layer.classList.toggle('is-interactive', Boolean(step.interactive));
+  els.card.setAttribute('aria-modal', String(!step.interactive));
 
   // Крупное приветствие: конь в цвете акцента, как на главном экране
   els.card.classList.toggle('is-hero', Boolean(step.hero));
@@ -306,7 +309,7 @@ function layoutTour() {
 }
 
 function onTourKey(e) {
-  if (!tourActive) return;
+  if (!tourActive || anyModalOpen()) return;
   if (e.key === 'Escape') {
     e.preventDefault();
     e.stopPropagation();
@@ -314,7 +317,7 @@ function onTourKey(e) {
     return;
   }
   // Фокус не уходит из карточки на страницу под затемнением
-  if (e.key === 'Tab') {
+  if (e.key === 'Tab' && !tourActive.steps[tourActive.index].interactive) {
     const focusable = [...tourActive.els.card.querySelectorAll('button:not(.hidden)')];
     const i = focusable.indexOf(document.activeElement);
     e.preventDefault();

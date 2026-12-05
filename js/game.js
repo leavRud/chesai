@@ -24,10 +24,10 @@ $id('rematchBtn').addEventListener('click', () => {
   initGame();
 });
 $id('moveDetailCloseBtn').addEventListener('click', () => {
-  document.getElementById('moveDetailModal').classList.add('hidden');
+  hideModal('moveDetailModal');
 });
 $id('moveDetailModal').addEventListener('click', (e) => {
-  if (e.target.id === 'moveDetailModal') e.target.classList.add('hidden');
+  if (e.target.id === 'moveDetailModal') hideModal('moveDetailModal');
 });
 
 function resetToModeSelection() {
@@ -36,11 +36,11 @@ function resetToModeSelection() {
   stopTimer();
   stopBackgroundAnalysis();
   state.game = null;
+  resetGameReview();
   state.gameStartedAt = null;
   activeLocalGame = null;
   boardHasFocus = false;
   hideModal('resultModal');
-  hideModal('moveDetailModal');
   showHomeScreen();
 }
 
@@ -73,6 +73,7 @@ function initGame(saved = null) {
   setCharacterTyping(false);
 
   // Новая партия — старый кэш анализа больше не актуален
+  resetGameReview();
   clearAnalysisCache();
   if (!saved) trackGoal('game_start', { mode: state.mode });
 
@@ -341,7 +342,8 @@ function boardPointerXY(e) {
 }
 
 function onBoardPress(e) {
-  if (!e.target.closest || !e.target.closest('.piece-417db')) return;
+  const square = e.target.closest('[data-square]')?.dataset.square;
+  if (!square || !canUserMoveNow() || state.game.get(square)?.color !== state.game.turn()) return;
   clearTimeout(boardPressTimer);
   boardPress = boardPointerXY(e);
   document.body.classList.add(DRAG_PENDING_CLASS);
@@ -383,6 +385,9 @@ function onBoardRelease() {
     touchTap = { square, identifier, clientX, clientY };
     onBoardPress(event);
   }, { capture: true, passive: false });
+  boardElement.addEventListener('touchmove', (event) => {
+    if (touchTap && event.cancelable) event.preventDefault();
+  }, { passive: false });
   window.addEventListener('touchend', (event) => {
     const tap = touchTap;
     touchTap = null;

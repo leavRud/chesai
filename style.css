@@ -1043,7 +1043,7 @@ html.dark .char-preset-elo { color: var(--accent); }
   font-style: italic; 
   color: var(--text);
 }
-/* Персонаж печатает сам — три прыгающие точки */
+/* Пока готовится ответ — три прыгающие точки */
 .msg-typing { min-width: 64px; }
 .typing-dots { display: inline-flex; gap: 4px; padding: 6px 0 2px; }
 .typing-dots i {
@@ -1056,6 +1056,9 @@ html.dark .char-preset-elo { color: var(--accent); }
 @keyframes typingDot {
   0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }
   30% { transform: translateY(-4px); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .typing-dots i { animation: none; }
 }
 #chatInput:disabled { opacity: 0.6; cursor: not-allowed; }
 /* ---- Итоговая карточка партии против персонажа ---- */
@@ -1146,6 +1149,14 @@ html.dark .char-preset-elo { color: var(--accent); }
 }
 .analysis-stat .muted { color: var(--text-muted); font-weight: 400; font-size: 12px; }
 .analysis-comment { font-size: 13.5px; line-height: 1.6; color: var(--text); }
+.review-ai {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.review-ai:has(> .analysis-comment:not(.hidden)),
+.review-ai:has(> button:not(.hidden)) { margin-top: 8px; }
+.review-ai .analysis-comment { width: 100%; }
 .analysis-disclaimer { font-size: 11.5px; color: var(--text-muted); font-style: italic; }
 .analysis-refining { display: flex; flex-direction: column; gap: 8px; }
 .analysis-raw {
@@ -2513,6 +2524,26 @@ html.dark .settings-panel { background: rgba(10, 10, 10, 0.78); }
 }
 .move-detail-loading { padding: 6px 0; }
 .move-detail-loading.hidden { display: none; }
+.move-detail-navigation {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+.move-detail-navigation .btn {
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 24px;
+  line-height: 1;
+}
+.move-detail-navigation > span {
+  min-width: 4.5em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
 
 /* Колонки выбираются по ширине самого окна разбора, а не экрана: при
    экране 721–900 px доска забирала 400 px, а цифрам справа оставалось
@@ -2760,6 +2791,11 @@ html.dark .ac-errors .is-blunder { color: #F08080; }
   opacity: 0;
   transform: translateX(30px) scale(0.96);
   transition: opacity 0.35s ease, transform 0.35s ease;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  pointer-events: auto;
 }
 .achv-toast.show { opacity: 1; transform: translateX(0) scale(1); }
 .achv-toast.hide { opacity: 0; transform: translateX(30px) scale(0.96); pointer-events: none; }
@@ -2777,11 +2813,6 @@ html.dark .ac-errors .is-blunder { color: #F08080; }
   .achv-card.is-toast-target { animation: none; }
 }
 html.lite .achv-card.is-toast-target { animation: none; }
-  color: var(--text);
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-  pointer-events: auto;
 .achv-toast-icon {
   flex: none;
   width: 40px;
@@ -3396,7 +3427,7 @@ html.dark .achv-modal-overlay .achv-modal {
 /* Модалка входа открывается из бургер-меню — должна быть поверх боковой
    панели, даже пока та ещё доигрывает анимацию закрытия */
 #authModal {
-  z-index: 260;
+  z-index: 305;
 }
 #feedbackModal {
   z-index: 260;
@@ -3411,9 +3442,20 @@ html.dark .achv-modal-overlay .achv-modal {
   width: min(92vw, calc(100vw - 40px));
   height: auto;
   max-height: 90vh;
+  max-height: min(90vh, calc(100dvh - 40px));
+  overscroll-behavior: contain;
   padding: 30px 26px;
   text-align: left;
 }
+#authModal:not(.hidden) .auth-modal { animation: auth-modal-in 220ms ease-out; }
+@keyframes auth-modal-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #authModal:not(.hidden) .auth-modal { animation: none; }
+}
+html.lite #authModal:not(.hidden) .auth-modal { animation: none; }
 .auth-modal-header { margin-bottom: 4px; }
 .auth-modal-header h2, .auth-modal-header .h2 { font-size: 22px; }
 .auth-reason { margin: 6px 0 14px; font-size: 14px; line-height: 1.45; color: rgba(244, 239, 228, 0.8); }
@@ -4544,7 +4586,6 @@ html.lite .ai-level-wheel [role="option"] span { transform: none; }
   background: var(--bg-alt);
   box-shadow: var(--sd-sm);
   border: 1px solid rgba(217, 164, 65, 0.45);
-html.lite .ai-level-bar { transition: none; }
   animation: drawOfferIn 0.25s ease-out;
 }
 .draw-offer-icon {
@@ -4694,6 +4735,9 @@ html.dark .app {
   transition: opacity 0.25s ease;
 }
 .tour-layer.is-visible { opacity: 1; }
+.tour-layer.is-interactive,
+.tour-layer:not(.is-visible) { pointer-events: none; }
+.tour-layer.is-visible.is-interactive .tour-card { pointer-events: auto; }
 .tour-layer.is-centered { background: rgba(20, 18, 15, 0.6); }
 .tour-spot {
   position: fixed;

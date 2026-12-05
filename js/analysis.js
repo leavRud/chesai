@@ -56,7 +56,7 @@ function buildMoveItem(move, ply, fenBefore, fenAfter, before, after, flags = {}
   const known = capBefore != null && capAfter != null;
   // Сыгран лучший ход движка — потери нет по определению. Разница оценок
   // «до» и «после» здесь — только шум от разной глубины счёта.
-  const playedBest = !!(before && before.bestMove && before.bestMove.slice(0, 4) === move.from + move.to);
+  const playedBest = before?.bestMove === move.from + move.to + (move.promotion || '');
   const loss = known && !playedBest ? Math.max(0, capBefore - capAfter) : 0;
   const winBefore = capBefore != null ? winChance(capBefore) : null;
   const winAfter = capAfter != null ? winChance(capAfter) : null;
@@ -66,7 +66,8 @@ function buildMoveItem(move, ply, fenBefore, fenAfter, before, after, flags = {}
   // почти не меняются, но это всё равно промах.
   const mateBefore = whiteBefore != null && whiteBefore * sign > 50000;
   const mateAfter = whiteAfter != null && whiteAfter * sign > 50000;
-  const missedMate = known && !playedBest && mateBefore && !mateAfter;
+  const missedMateInOne = known && whiteBefore * sign === 99999 && whiteAfter * sign !== 100000;
+  const missedMate = missedMateInOne || (known && !playedBest && mateBefore && !mateAfter);
   if (missedMate && classification === 'ok') classification = 'inaccuracy';
   const lb = whiteBefore == null ? null : levelScore(whiteBefore * sign);
   const la = whiteAfter == null ? null : levelScore(whiteAfter * sign);
@@ -92,7 +93,8 @@ function buildMoveItem(move, ply, fenBefore, fenAfter, before, after, flags = {}
     winBefore, winAfter, winDrop,
     accuracy: known ? moveAccuracyFromWinDrop(winDrop) : null,
     depth: before && before.depth || 0,
-    pv: before && before.pv || null,
+    pv: before?.pv || null,
+    replyPv: after?.pv || null,
     loss,
     delta: move.color === 'w' ? -loss : loss, // сохранено для обратной совместимости (achievements.js)
     classification,
@@ -101,7 +103,7 @@ function buildMoveItem(move, ply, fenBefore, fenAfter, before, after, flags = {}
     decided: known && Math.abs(capBefore) >= DECIDED_EVAL && Math.abs(capAfter) >= DECIDED_EVAL,
     book: !!flags.book,
     forced: !!flags.forced,
-    playedBest, missedMate, levelLoss, levelWeight,
+    playedBest, missedMate, missedMateInOne, levelLoss, levelWeight,
   };
 }
 
@@ -114,8 +116,7 @@ const MOVE_CLASS_LABELS = {
 };
 function moveVerdict(item) {
   if (!item || item.evalBefore == null || item.evalAfter == null) return null;
-  const isEngineBest = item.bestMove && item.move && (item.move.from + item.move.to) === item.bestMove.slice(0, 4);
-  if (item.classification === 'ok' && (isEngineBest || item.loss <= 10)) return 'best';
+  if (item.classification === 'ok' && (item.playedBest || item.loss <= 10)) return 'best';
   return item.classification;
 }
 
@@ -238,6 +239,7 @@ function highlightDetailSquares(from, to, verdict) {
 let moveDetailBoard = null;
 let moveDetailToken = 0;
 let moveDetailItem = null; // оценка хода, открытого сейчас (null — ещё считается)
+let moveDetailNavigation = null;
 // Разбор последней партии: окно хода берёт отсюда готовые оценки, а не
 // пересчитывает их заново.
 let lastMoveAnalysis = [];
@@ -254,7 +256,7 @@ function renderMoveDetailFacts(item) {
   const accuracy = Math.round(item.accuracy);
   const isEngineBest = verdict === 'best' && bestSan === item.move.san;
 
-  const verdictNote = {
+  const verdictNote = item.missedMateInOne ? t('Упущен мат в один ход') : {
     best: isEngineBest ? t('Совпадает с первой линией Stockfish') : t('Почти не уступает лучшему ходу'),
     ok: t('Позиция сохранена, есть ход чуть точнее'),
     inaccuracy: t('Небольшая потеря, позиция ещё держится'),
@@ -327,37 +329,31 @@ function drawMoveDetailArrows(item, playedMove) {
   legend.innerHTML = rows.join('');
 }
 
-async function openMoveDetail(fenBefore, san, label = null) {
+async function openMoveDetail(fenBefore, san, navigation = null) {
   const token = ++moveDetailToken;
   moveDetailItem = null;
-  const modal = $id('moveDetailModal');
+  moveDetailNavigation = navigation;
+  const label = navigation?.kind;
   const badgeEl = $id('moveDetailBadge');
   const sanEl = $id('moveDetailSan');
-  const commentEl = $id('moveDetailComment');
   const loadingEl = $id('moveDetailLoading');
   const factsEl = $id('moveDetailFacts');
 
   $id('moveDetailTitle').textContent = t('Анализ хода');
-  commentEl.innerHTML = '';
-  commentEl.classList.add('hidden');
   factsEl.innerHTML = '';
   $id('moveDetailArrow').innerHTML = '';
   $id('moveDetailLegend').innerHTML = '';
-  // Stockfish — около секунды (две позиции по 0,5–0,6 с), объяснение
-  // нейросети — 4–9 с. Без входа нейросети нет, весь путь — движок.
-  const loader = createTourLoader(loadingEl, { text: t('Stockfish изучает позицию…') })
-    .plan(chatSignedIn ? 20 : 90, 1300);
-  loadingEl.classList.remove('hidden');
-  modal.classList.remove('hidden');
+  loadingEl.classList.add('hidden');
+  renderMoveAiReview();
+  renderMoveDetailNavigation();
+  showModal('moveDetailModal');
 
   badgeEl.className = 'move-detail-badge';
-  const isFriend = state.mode === 'friend';
-  if (label === 'best') {
-    badgeEl.innerHTML = achievementIconSvg('circle-check') + (isFriend ? t('Лучший ход партии') : t('Ваш лучший ход'));
-    badgeEl.classList.add('is-visible', 'is-best');
-  } else if (label === 'worst') {
-    badgeEl.innerHTML = achievementIconSvg('circle-x') + (isFriend ? t('Худший ход партии') : t('Ваша главная ошибка'));
-    badgeEl.classList.add('is-visible', 'is-worst');
+  if (label) {
+    const best = label === 'best';
+    badgeEl.innerHTML = achievementIconSvg(best ? 'circle-check' : 'circle-x') +
+      t(best ? 'Лучшие ходы' : 'Ошибки и неточности');
+    badgeEl.classList.add('is-visible', best ? 'is-best' : 'is-worst');
   }
 
   const tempGame = new Chess(fenBefore);
@@ -395,104 +391,94 @@ async function openMoveDetail(fenBefore, san, label = null) {
     if (playedMove) drawMoveDetailArrows(moveDetailItem, playedMove);
   });
   if (!playedMove) {
-    console.warn('Не удалось выполнить ход из SAN:', san);
-    loader.destroy();
-    loadingEl.classList.add('hidden');
+    factsEl.textContent = t('Не удалось получить анализ.');
     return;
   }
 
+  let loader;
   try {
-    let item = lastMoveAnalysis.find(m => m.fenBefore === fenBefore && m.move.san === san) || null;
-    if (!item || !item.bestMove || item.evalBefore == null) {
-      const before = await analyzePosition(fenBefore, { movetime: 600 });
-      const after = await analyzePosition(fenAfter, { movetime: 500 });
+    let item = lastMoveAnalysis.find(m => m.fenBefore === fenBefore && m.move.san === san);
+    if (!item || !item.bestMove || item.evalBefore == null || item.evalAfter == null) {
+      loader = createTourLoader(loadingEl, { text: t('Stockfish изучает позицию…') });
+      loadingEl.classList.remove('hidden');
+      const before = await analyzePosition(fenBefore, { movetime: 220 });
+      if (token !== moveDetailToken) return;
+      const after = await analyzePosition(fenAfter, { movetime: 220 });
       item = buildMoveItem(playedMove, ply >= 0 ? ply : 0, fenBefore, fenAfter, before, after);
     }
     if (token !== moveDetailToken) return;
 
+    if (!moveVerdict(item)) {
+      factsEl.textContent = t('Не удалось получить анализ.');
+      return;
+    }
     moveDetailItem = item;
     renderMoveDetailFacts(item);
     drawMoveDetailArrows(item, playedMove);
-
-    if (!chatSignedIn) {
-      await loader.finish();
-      if (token !== moveDetailToken) return;
-      loadingEl.classList.add('hidden');
-      commentEl.textContent = t('Объяснение от нейросети доступно после входа в аккаунт.');
-      commentEl.classList.remove('hidden');
-      return;
-    }
-
-    loader.reach(20).plan(96, 7000).setText(t('Нейросеть объясняет ход…'));
-    const verdict = moveVerdict(item);
-    // Ответ движка на сыгранный ход — главное для объяснения: без него модель
-    // не видит, чем ход опровергается (например, шах Сb4+ после Сxd8).
-    let afterEntry = analysisCache.get(fenAfter);
-    if (!afterEntry || !afterEntry.pv) afterEntry = await analyzePosition(fenAfter, { movetime: 500 });
-    if (token !== moveDetailToken) return;
-    const prompt = buildMoveExplainPrompt({ // js/ai-prompts.js
-      fenBefore, fenAfter, mv: playedMove,
-      bestUci: item.bestMove, bestPv: item.pv, replyPv: afterEntry && afterEntry.pv,
-      evalWhiteBefore: item.evalWhiteBefore, evalWhiteAfter: item.evalWhiteAfter,
-      winBefore: item.winBefore, winAfter: item.winAfter,
-      verdictLabel: MOVE_CLASS_LABELS[verdict], language: AI_LANGUAGE,
-    });
-    const reply = await provodChat([{ role: 'user', content: prompt }], { temperature: 0.4, task: 'move' });
-    if (token !== moveDetailToken) return;
-    await loader.finish();
-    if (token !== moveDetailToken) return;
-    commentEl.textContent = stripMarkdown(reply) || t('Не удалось получить комментарий.');
+    renderMoveAiReview();
   } catch (error) {
     if (token !== moveDetailToken) return;
-    commentEl.textContent = chatErrorMessage(error);
+    console.error('Ошибка анализа хода:', error);
+    factsEl.textContent = t('Не удалось получить анализ.');
   } finally {
-    if (token === moveDetailToken) {
-      loader.destroy();
-      loadingEl.classList.add('hidden');
-      if (commentEl.textContent) commentEl.classList.remove('hidden');
-    }
+    loader?.destroy();
+    if (token === moveDetailToken) loadingEl.classList.add('hidden');
+  }
+}
+
+function renderMoveDetailNavigation() {
+  const index = moveDetailNavigation?.index ?? 0;
+  const count = moveDetailNavigation?.items.length ?? 0;
+  $id('moveDetailNavigation').classList.toggle('hidden', count < 2);
+  $id('moveDetailPrevious').disabled = index === 0;
+  $id('moveDetailNext').disabled = index + 1 >= count;
+  $id('moveDetailPrevious').setAttribute('aria-label', t('Предыдущий ход'));
+  $id('moveDetailNext').setAttribute('aria-label', t('Следующий ход'));
+  $id('moveDetailCounter').textContent = t('{current} из {total}', { current: index + 1, total: count });
+}
+
+function stepMoveDetail(offset) {
+  if (!moveDetailNavigation) return;
+  const { kind, items, index } = moveDetailNavigation;
+  const next = index + offset;
+  const item = items[next];
+  if (!item) return;
+  const focused = document.activeElement;
+  openMoveDetail(item.fenBefore, item.move.san, { kind, items, index: next });
+  if (focused?.disabled) {
+    $id(offset > 0 ? 'moveDetailPrevious' : 'moveDetailNext').focus();
   }
 }
 
 /* =========================================================================
    АНАЛИЗ ПАРТИИ
    ========================================================================= */
-// Быстрый этап разбора: позиции берутся из кэша или считаются по 0,25 с.
-// Сколько займёт следующая позиция — по среднему уже посчитанных.
-const PHASE1_STEP_GUESS_MS = 300;
 let phase1Loader = null;
 let phase1StartedAt = 0;
 
 function startProgress(total) {
   phase1StartedAt = performance.now();
   phase1Loader = createTourLoader($id('analysisLoading'), { text: t('Подготовка анализа…') })
-    .plan(100 / Math.max(1, total), PHASE1_STEP_GUESS_MS);
+    .plan(100 / Math.max(1, total), 100);
 }
-function updateProgress(step, total, san) {
+function updateProgress(step, total) {
   if (!phase1Loader) return;
   const perStep = (performance.now() - phase1StartedAt) / step;
   phase1Loader.reach(step / total * 100)
     .plan((step + 1) / total * 100, Math.max(60, perStep))
-    .setText(san ? t('Проверка хода: {san}', { san }) : t('Анализ начальной позиции…'));
+    .setText(t('Stockfish анализирует позиции: {i} из {n}…', { i: step, n: total }));
 }
-async function stopProgress(success = true) {
-  const loader = phase1Loader;
+function stopProgress() {
+  phase1Loader?.destroy();
   phase1Loader = null;
-  if (!loader) return;
-  if (success) await loader.finish(t('Готово'));
-  loader.destroy();
 }
 
-/* ---- Уточнение в фоне: компактный обход конём в плашке под результатом ----
-   Доли: позиции партии — до 60%, перепроверка ошибок — до 80%, комментарий
-   нейросети (4–9 с) — до 100%. Время шага каждого этапа — по уже сделанным. */
-const REFINE_SPLIT = { positions: 60, critical: 80 };
 let refineLoader = null;
 
-function startRefineLoader(firstStepGuessMs) {
+function startRefineLoader(tasks) {
   const slot = document.querySelector('#analysisContent .analysis-refining-loader');
   refineLoader = slot ? createTourLoader(slot, { text: t('Stockfish уточняет оценки…'), compact: true }) : null;
-  if (refineLoader) refineLoader.plan(REFINE_SPLIT.positions / 20, firstStepGuessMs);
+  refineLoader?.plan(100 / tasks.length, tasks[0].movetime);
 }
 function stopRefineLoader() {
   if (refineLoader) refineLoader.destroy();
@@ -574,7 +560,8 @@ function sideStats(items, color) {
   const counted = own.filter(m => !m.book && !m.forced);
   const count = (cls) => own.filter(m => m.classification === cls).length;
   const prior = knownSideElo(color);
-  const est = estimateSideElo(own);
+  const isStockfish = state.mode === 'ai' && color !== state.playerColor;
+  const est = isStockfish ? { elo: null, moves: 0 } : estimateSideElo(own);
   return {
     moves: own.length,
     accuracy: gameAccuracy(own) ?? 0,
@@ -585,32 +572,33 @@ function sideStats(items, color) {
     elo: est.elo,
     eloMoves: est.moves,
     knownElo: prior,
+    isStockfish,
   };
 }
 
 // Ход, которым стоит гордиться: после дебюта, точный и заметно улучшивший
 // положение (обычно — наказание за ошибку соперника).
-function pickBestMove(items) {
-  const pool = items.filter(m => m.ply >= OPENING_PLIES && m.classification === 'ok' && m.loss <= 25 && m.winAfter != null);
-  if (!pool.length) return null;
-  let best = null;
-  let bestValue = -Infinity;
-  for (const m of pool) {
-    const prevOwn = items.find(p => p.ply === m.ply - 2);
+const REVIEW_HIGHLIGHTS = 5;
+
+function pickBestMoves(items) {
+  const byPly = new Map(items.map(item => [item.ply, item]));
+  const pool = items.filter(m => m.informative && m.classification === 'ok' && m.loss <= 25);
+  const score = (m) => {
+    const prevOwn = byPly.get(m.ply - 2);
     const swing = prevOwn && prevOwn.winAfter != null ? m.winAfter - prevOwn.winAfter : 0;
     const flags = m.move.flags || '';
-    const value = swing + (flags.includes('c') ? 3 : 0) + (m.move.san.includes('+') ? 2 : 0) - m.loss * 0.05;
-    if (value > bestValue) { bestValue = value; best = m; }
-  }
-  return best;
+    return swing + (flags.includes('c') ? 3 : 0) + (m.move.san.includes('+') ? 2 : 0) - m.loss * 0.05;
+  };
+  return pool.map(item => ({ item, value: score(item) }))
+    .sort((a, b) => Number(b.item.ply >= OPENING_PLIES) - Number(a.item.ply >= OPENING_PLIES) || b.value - a.value)
+    .slice(0, REVIEW_HIGHLIGHTS).map(entry => entry.item);
 }
-function pickWorstMove(items) {
-  let worst = null;
-  for (const m of items) {
-    if (m.classification === 'ok') continue; // хороший ход ошибкой не называем
-    if (!worst || m.winDrop > worst.winDrop || (m.winDrop === worst.winDrop && m.loss > worst.loss)) worst = m;
-  }
-  return worst;
+
+function pickWorstMoves(items) {
+  const severity = (m) => m.missedMateInOne ? Math.max(m.winDrop, WIN_DROP_MISTAKE) : m.winDrop;
+  return items.filter(m => m.informative && m.classification !== 'ok')
+    .sort((a, b) => severity(b) - severity(a) || b.levelLoss - a.levelLoss)
+    .slice(0, REVIEW_HIGHLIGHTS);
 }
 
 // Считает moveAnalysis + агрегированную статистику (Accuracy/CPL/Elo/…) по
@@ -638,8 +626,8 @@ function computeGameStats(fens, moves, evaluations) {
     avgCplWhite: white.avgCpl, avgCplBlack: black.avgCpl,
     eloWhite: white.elo, eloBlack: black.elo,
     statsWhite: white, statsBlack: black,
-    bestMoveObj: pickBestMove(mine),
-    worstMoveObj: pickWorstMove(mine),
+    bestMoves: pickBestMoves(mine),
+    worstMoves: pickWorstMoves(mine),
   };
 }
 
@@ -647,189 +635,239 @@ function computeGameStats(fens, moves, evaluations) {
 // (или он же — «Обновить анализ») пока предыдущий ещё фоново уточнялся,
 // старое фоновое уточнение узнаёт об этом (runId !== analysisRunId) и
 // прекращает себя, не затирая уже более новый результат.
+
 let analysisRunId = 0;
+let gameReviewStats = null;
+let reviewComments = new Map();
+
+function resetGameReview() {
+  analysisRunId++;
+  moveDetailToken++;
+  moveDetailItem = null;
+  moveDetailNavigation = null;
+  lastMoveAnalysis = [];
+  gameReviewStats = null;
+  reviewComments = new Map();
+  stopProgress();
+  stopRefineLoader();
+  $id('requestAnalysisBtn').disabled = false;
+  $id('analysisLoading').classList.add('hidden');
+  hideModal('moveDetailModal');
+  renderGameAiReview();
+}
 
 async function requestAnalysis() {
   const btn = $id('requestAnalysisBtn');
   const loading = $id('analysisLoading');
   const content = $id('analysisContent');
-  const block = $id('analysisBlock');
+  const game = state.game;
+  if (!game || btn.disabled) return;
 
-  block.classList.remove('hidden');
-  loading.classList.remove('hidden');
-  content.innerHTML = '';
+  $id('analysisBlock').classList.remove('hidden');
   btn.disabled = true;
   trackGoal('analysis_request');
-
   const runId = ++analysisRunId;
-  stopRefineLoader(); // прошлое уточнение, если шло, своё уже не покажет
+  stopRefineLoader();
 
   try {
-    const fens = state.fenHistory;
-    const moves = state.game.history({ verbose: true });
+    const fens = state.fenHistory.slice();
+    const moves = game.history({ verbose: true });
     if (fens.length < 2) throw new Error(t('Недостаточно ходов для анализа.'));
-
-    await waitForEngine(3000);
-    if (!isEngineReady) throw new Error(t('Движок Stockfish не готов. Обновите страницу и попробуйте снова.'));
-
-    // Если последняя позиция партии всё ещё анализируется в фоне (Infinite
-    // Analysis) — останавливаем и сохраняем в кэш то, что уже накоплено.
-    await stopBackgroundAnalysis();
-
-    const weakPc = state.settings.analysisMode === 'weak';
-    const baseDepth = weakPc ? ANALYSIS_TARGET.weakReviewBaseDepth : ANALYSIS_TARGET.reviewBaseDepth;
-    const criticalDepth = weakPc ? ANALYSIS_TARGET.weakReviewCriticalDepth : ANALYSIS_TARGET.reviewCriticalDepth;
-
-    // ФАЗА 1 (быстрая, ТЗ п.2): берём то, что уже накоплено в общем кэше
-    // (в т.ч. из Live Analysis во время партии), и только для полностью
-    // непроанализированных позиций делаем короткий разовый скан.
-    const total = fens.length;
-    startProgress(total);
-    const prelimEvaluations = [];
-    for (let i = 0; i < fens.length; i++) {
-      const result = analysisCache.get(fens[i]) || await analyzePosition(fens[i], { movetime: 250 });
-      prelimEvaluations.push(result);
-      updateProgress(i + 1, total, moves[i] ? moves[i].san : null);
+    const missing = [...new Set(fens)].filter(fen => !isAnalysisGoodEnough(fen));
+    if (missing.length) {
+      loading.classList.remove('hidden');
+      startProgress(missing.length);
+      await waitForEngine(3000);
+      if (runId !== analysisRunId) return;
+      if (!isEngineReady) throw new Error(t('Движок Stockfish не готов. Обновите страницу и попробуйте снова.'));
     }
 
-    const prelimStats = computeGameStats(fens, moves, prelimEvaluations);
-    await stopProgress(true);
+    // Досохраняем текущую позицию и не ждём очереди старых фоновых задач.
+    analysisQueue.length = 0;
+    await stopBackgroundAnalysis();
     if (runId !== analysisRunId) return;
-    renderAnalysis(prelimStats, moves.length, '', { refining: true }); // что сейчас считается — в плашке уточнения
-    startRefineLoader(weakPc ? 400 : 700);
+
+    const pending = missing.filter(fen => !isAnalysisGoodEnough(fen));
+    // На холодном кэше распределяем несколько секунд поиска между позициями.
+    const movetime = clamp(Math.floor(4500 / Math.max(1, pending.length)), 20, 120);
+    for (const [i, fen] of pending.entries()) {
+      if (runId !== analysisRunId) return;
+      updateProgress(i + 1, pending.length);
+      await analyzePosition(fen, { movetime });
+    }
+    if (runId !== analysisRunId) return;
+
+    const evaluations = fens.map(fen => analysisCache.get(fen));
+    const stats = computeGameStats(fens, moves, evaluations);
+    if (!stats.moveAnalysis.length) throw new Error(t('Движок Stockfish не готов. Обновите страницу и попробуйте снова.'));
+    const tasks = reviewRefinementTasks(fens, stats, state.settings.analysisMode === 'weak');
+    renderAnalysis(stats, moves.length, { refining: tasks.length > 0 });
     hideConnectionBanner();
 
-    // ФАЗА 2 (фоновая, ТЗ п.2): доуглубляем и пересчитываем, не блокируя окно.
-    refineGameAnalysis(runId, fens, moves, weakPc, baseDepth, criticalDepth);
+    if (tasks.length) {
+      startRefineLoader(tasks);
+      void refineGameAnalysis(runId, fens, moves, tasks);
+    } else {
+      trackGameReview(stats, fens, evaluations);
+    }
   } catch (error) {
+    if (runId !== analysisRunId) return;
     console.error('Ошибка анализа:', error);
-    content.innerHTML = `<p class="analysis-error">${t('Не удалось получить анализ.')} ${escapeHtml(error.message)}</p>`;
+    if (!gameReviewStats) content.innerHTML = '<p class="analysis-error">' + t('Не удалось получить анализ.') +
+      ' ' + escapeHtml(error.message) + '</p>';
     showConnectionBanner(t('Ошибка: {error}', { error: error.message }));
   } finally {
-    stopProgress(false);
-    loading.classList.add('hidden');
-    btn.disabled = false;
-    btn.textContent = t('Обновить анализ');
+    if (runId === analysisRunId) {
+      stopProgress();
+      loading.classList.add('hidden');
+      btn.disabled = false;
+      btn.textContent = t('Обновить анализ');
+    }
   }
 }
 
-// Фоновое углубление уже показанного предварительного результата (ТЗ п.2).
-// Сколько уточнение может идти, прежде чем перейти на быстрый счёт: партия
-// в 56 ходов — это 113 позиций, и на телефоне разбор тянулся минутами,
-// а плашка «Уточняю…» висела без движения.
-const REFINE_BUDGET_MS = 40000;
-const REFINE_CRITICAL_BUDGET_MS = 75000;
-
-async function refineGameAnalysis(runId, fens, moves, weakPc, baseDepth, criticalDepth) {
-  const startedAt = Date.now();
-  const loader = refineLoader; // своя ссылка: новый запуск заведёт новый
-  const progress = (reach, to, expectedMs, text) => {
-    if (!loader || runId !== analysisRunId) return;
-    loader.reach(reach).plan(to, expectedMs);
-    if (text) loader.setText(text);
+function reviewRefinementTasks(fens, stats, weakPc) {
+  const baseDepth = weakPc ? ANALYSIS_TARGET.weakReviewBaseDepth : ANALYSIS_TARGET.reviewBaseDepth;
+  const tasks = new Map();
+  const add = (fen, minDepth, movetime) => {
+    const entry = analysisCache.get(fen);
+    if (!tasks.has(fen) && !isAnalysisGoodEnough(fen, minDepth) && !(entry?.score != null && !entry.bestMove)) {
+      tasks.set(fen, { fen, minDepth, movetime, timeBounded: true });
+    }
   };
+
+  const critical = [...stats.worstMoves.slice(0, weakPc ? 2 : 3), ...stats.bestMoves.slice(0, 1)];
+  for (const item of critical) {
+    add(item.fenBefore, baseDepth + 2, weakPc ? 160 : 240);
+    add(item.fenAfter, baseDepth + 1, weakPc ? 160 : 240);
+  }
+
+  const shallow = [...new Set(fens)].filter(fen => !isAnalysisGoodEnough(fen, baseDepth) && !tasks.has(fen));
+  // Из оставшихся позиций берём несколько равномерно по всей партии.
+  const samples = Math.min(shallow.length, weakPc ? 3 : 4);
+  for (let i = 0; i < samples; i++) {
+    add(shallow[Math.floor((i + 0.5) * shallow.length / samples)], baseDepth, 120);
+  }
+  return [...tasks.values()];
+}
+
+async function refineGameAnalysis(runId, fens, moves, tasks) {
+  const deadline = performance.now() + 3000;
   try {
-    // Очередь «доуглубить старые позиции» копилась для чата во время партии;
-    // всю партию мы и так сейчас посчитаем — не ждём её.
-    analysisQueue.length = 0;
-
-    // Потеря хода — разность оценок «до» и «после». Если «до» досчитано в фоне
-    // до глубины 22, а «после» — до 14, разность — шум глубины, а не ошибка.
-    // Поэтому позицию «после» считаем чуть глубже, но не больше чем на 2 полухода
-    // сверх базовой: раньше это правило гнало почти каждую позицию до глубины 20.
-    // Если счёт затянулся — оставшиеся позиции считаем быстро (на 4 полухода мельче).
-    const evaluations = [];
-    const posShare = REFINE_SPLIT.positions / fens.length;
-    let stepMs = weakPc ? 400 : 700; // до первой позиции — догадка, дальше среднее
-    for (let i = 0; i < fens.length; i++) {
+    for (const [i, task] of tasks.entries()) {
       if (runId !== analysisRunId) return;
-      const late = Date.now() - startedAt > REFINE_BUDGET_MS;
-      const base = late ? Math.max(8, baseDepth - 4) : baseDepth;
-      const prevDepth = i > 0 && evaluations[i - 1] ? evaluations[i - 1].depth || 0 : 0;
-      const minDepth = late ? base : clamp(prevDepth - 1, base, base + 2);
-      if (i > 0) stepMs = (Date.now() - startedAt) / i;
-      progress(i * posShare, (i + 1) * posShare, stepMs,
-        t('Stockfish уточняет оценки: позиция {i} из {n}…', { i: i + 1, n: fens.length }));
-      const result = await analyzePosition(fens[i], { minDepth });
-      evaluations.push(result);
-    }
-    const positionsDoneAt = Date.now();
-    if (runId !== analysisRunId) return;
-
-    let stats = computeGameStats(fens, moves, evaluations);
-
-    // Критические ходы (ТЗ п.5/11): позицию ДО хода — глубже и с MultiPV.
-    const criticalItems = stats.moveAnalysis.filter(m => m.critical).sort((a, b) => b.winDrop - a.winDrop).slice(0, weakPc ? 3 : 6);
-    // Глубина 20 вместо 14 — раз в 5–6 дольше обычной позиции, плюс поиск вариантов
-    const critShare = (REFINE_SPLIT.critical - REFINE_SPLIT.positions) / Math.max(1, criticalItems.length);
-    let critMs = stepMs * 6 + (weakPc ? 500 : 900);
-    for (const [k, item] of criticalItems.entries()) {
-      if (runId !== analysisRunId) return;
-      if (Date.now() - startedAt > REFINE_CRITICAL_BUDGET_MS) break; // остальное — по базовой глубине
-      if (k > 0) critMs = (Date.now() - positionsDoneAt) / k;
-      progress(REFINE_SPLIT.positions + k * critShare, REFINE_SPLIT.positions + (k + 1) * critShare, critMs,
-        t('Stockfish перепроверяет ошибки: {i} из {n}…', { i: k + 1, n: criticalItems.length }));
-      try {
-        const deep = await analyzePosition(item.fenBefore, { minDepth: criticalDepth });
-        if (deep) { item.depth = deep.depth; item.bestMove = deep.bestMove; item.pv = deep.pv; }
-        // И позицию после хода — той же глубины, чтобы досчёт менял и оценку хода
-        await analyzePosition(item.fenAfter, { minDepth: criticalDepth - 1 });
-        const candidates = await searchTopMoves(item.fenBefore, { movetime: weakPc ? 500 : 900, multipv: weakPc ? 2 : 3 });
-        item.alternatives = describeCandidateMoves(item.fenBefore, candidates);
-      } catch (e) { /* если доанализ не удался — оставляем базовый результат */ }
+      if (performance.now() >= deadline) break;
+      refineLoader?.reach(i / tasks.length * 100).plan((i + 1) / tasks.length * 100, task.movetime);
+      await analyzePosition(task.fen, task);
     }
     if (runId !== analysisRunId) return;
-
-    // Берём досчитанные оценки из кэша: раньше пересчёт шёл по старым, и
-    // глубокий счёт ошибок менял только показанный лучший ход, но не вердикт.
-    const refinedEvaluations = fens.map((fen, i) => analysisCache.get(fen) || evaluations[i]);
-    stats = computeGameStats(fens, moves, refinedEvaluations);
-    stats.moveAnalysis.forEach((m) => {
-      const refined = criticalItems.find(c => c.fenBefore === m.fenBefore && c.move.san === m.move.san);
-      if (refined) { m.depth = refined.depth; m.bestMove = refined.bestMove; m.pv = refined.pv; m.alternatives = refined.alternatives; }
-    });
-
-    // Комментарий нейросети — 4–9 с, обычно ~6,5 с (логи chat-proxy)
-    progress(REFINE_SPLIT.critical, 97, 7000, chatSignedIn ? t('Нейросеть пишет комментарий к партии…') : t('Почти готово…'));
-    const pgn = state.game.pgn();
-    let comment = chatSignedIn ? t('Комментарий недоступен.') : t('Комментарий нейросети к партии появится после входа в аккаунт.');
-    if (chatSignedIn) try {
-      const prompt = `Партия в шахматы (PGN): ${pgn}
-Точность белых (расчёт движка): ${stats.accuracyWhite.toFixed(1)}%, средняя потеря centipawn: ${stats.avgCplWhite.toFixed(0)}.
-Точность чёрных: ${stats.accuracyBlack.toFixed(1)}%, средняя потеря centipawn: ${stats.avgCplBlack.toFixed(0)}.
-Лучший ход игрока: ${stats.bestMoveObj ? stats.bestMoveObj.move.san : '—'}.
-Главная ошибка игрока: ${stats.worstMoveObj ? stats.worstMoveObj.move.san : '—'}.
-Дай короткий (2-3 предложения) комментарий о партии ${AI_LANGUAGE} простым текстом, без markdown-разметки.`;
-      const raw = await provodChat([{ role: 'user', content: prompt }], { temperature: 0.4, task: 'move' });
-      comment = stripMarkdown(raw) || comment;
-    } catch (e) {
-      console.error('Ошибка комментария ИИ:', e);
-    }
-
-    if (runId !== analysisRunId) return; // пользователь успел запустить новый анализ — не затираем его результат
-    if (loader) await loader.finish(t('Готово'));
-    if (runId !== analysisRunId) return;
-    stopRefineLoader();
-
-    renderAnalysis(stats, moves.length, comment);
-
-    // Старая партия из «Моих партий»: разбор только для просмотра — иначе
-    // повторные разборы двигали бы рейтинг и копили достижения за анализ.
-    if (state.isReview) return;
-    if (window.Achievements) {
-      const evaluationsAbsoluteWhite = fens.map((fen, i) => scoreAbsoluteWhite(refinedEvaluations[i], fen));
-      window.Achievements.trackAnalysis({
-        accuracyWhite: stats.accuracyWhite, accuracyBlack: stats.accuracyBlack,
-        eloWhite: stats.eloWhite, eloBlack: stats.eloBlack,
-        moveAnalysis: stats.moveAnalysis, evaluationsAbsoluteWhite,
-      });
-    }
-    // Рейтинг аккаунта разбор больше не трогает: его считает база по
-    // результату партии (см. applyRatedGameResult в account.js).
+    const evaluations = fens.map(fen => analysisCache.get(fen));
+    const stats = computeGameStats(fens, moves, evaluations);
+    renderAnalysis(stats, moves.length);
+    trackGameReview(stats, fens, evaluations);
   } catch (error) {
     console.error('Ошибка фонового уточнения анализа:', error);
+    if (runId === analysisRunId) document.querySelector('#analysisContent .analysis-refining')?.classList.add('hidden');
+  } finally {
     if (runId === analysisRunId) stopRefineLoader();
   }
+}
+
+function trackGameReview(stats, fens, evaluations) {
+  if (state.isReview || !window.Achievements) return;
+  window.Achievements.trackAnalysis({
+    accuracyWhite: stats.accuracyWhite, accuracyBlack: stats.accuracyBlack,
+    eloWhite: stats.eloWhite, eloBlack: stats.eloBlack,
+    moveAnalysis: stats.moveAnalysis,
+    evaluationsAbsoluteWhite: fens.map((fen, i) => scoreAbsoluteWhite(evaluations[i], fen)),
+  });
+}
+
+function renderReviewComment(key, buttonId, outputId) {
+  const entry = reviewComments.get(key);
+  const button = $id(buttonId);
+  const output = $id(outputId);
+  button.classList.toggle('hidden', !key || !!entry?.comment);
+  button.disabled = !!entry?.pending;
+  const label = key === 'game' ? 'Разбор партии нейросетью · бесплатно' : 'Разбор нейросети · 1 вопрос';
+  button.textContent = t(entry?.pending ? 'Нейросеть готовит разбор…' : label);
+  output.textContent = entry?.comment || entry?.error || '';
+  output.classList.toggle('hidden', !output.textContent);
+}
+
+function renderGameAiReview() {
+  $id('gameAnalysisAi').classList.toggle('hidden', !gameReviewStats);
+  renderReviewComment(gameReviewStats ? 'game' : null, 'gameAnalysisAiBtn', 'gameAnalysisComment');
+}
+
+function moveReviewKey(item) {
+  return item ? 'move:' + item.fenBefore + ':' + item.move.san : null;
+}
+
+function renderMoveAiReview() {
+  const key = moveDetailNavigation && moveVerdict(moveDetailItem) ? moveReviewKey(moveDetailItem) : null;
+  renderReviewComment(key, 'moveDetailAiBtn', 'moveDetailComment');
+}
+
+async function requestReviewComment(key, prompt, render) {
+  if (!chatSignedIn) {
+    openAuthModal(t('Войдите, чтобы получить разбор нейросети.'));
+    return;
+  }
+  const comments = reviewComments;
+  const previous = comments.get(key);
+  if (previous?.pending || previous?.comment) return;
+  comments.set(key, { pending: true });
+  render();
+  try {
+    const reply = await provodChat([{ role: 'user', content: prompt }], {
+      temperature: 0.4, kind: key === 'game' ? 'game' : 'question', task: 'move',
+    });
+    const comment = stripMarkdown(reply).trim();
+    comments.set(key, comment ? { comment } : { error: t('Не удалось получить комментарий.') });
+  } catch (error) {
+    const message = key === 'game' && error?.code === 'GAME_LIMIT_REACHED'
+      ? t('Лимит игровых запросов на сегодня исчерпан. Попробуйте завтра.')
+      : chatErrorMessage(error);
+    comments.set(key, { error: message });
+  } finally {
+    if (reviewComments === comments) render();
+  }
+}
+
+function requestGameAiReview() {
+  const stats = gameReviewStats;
+  if (!stats || !state.game) return;
+  const describe = (item) => {
+    const best = uciToSan(item.fenBefore, item.bestMove);
+    return moveNumberLabel(item) + item.move.san + ' (' + formatEval(item.evalWhiteBefore) + ' → ' +
+      formatEval(item.evalWhiteAfter) + (best ? ', лучший вариант ' + best : '') + ')';
+  };
+  const best = stats.bestMoves.map(describe).join(', ') || '—';
+  const worst = stats.worstMoves.map(describe).join(', ') || '—';
+  const prompt = [
+    'Партия в шахматы (PGN): ' + state.game.pgn(),
+    'Точность белых: ' + stats.accuracyWhite.toFixed(1) + '%, чёрных: ' + stats.accuracyBlack.toFixed(1) + '% по Stockfish.',
+    'Лучшие ходы игрока: ' + best + '.',
+    'Ошибки игрока: ' + worst + '.',
+    'Коротко объясни перелом партии и одну вещь для работы над игрой ' + AI_LANGUAGE +
+      '. Ссылайся на ходы из PGN и приведённые оценки. Не выдумывай варианты. 2–4 предложения, без Markdown.',
+  ].join('\n');
+  return requestReviewComment('game', prompt, renderGameAiReview);
+}
+
+function requestMoveAiReview() {
+  const item = moveDetailItem;
+  const verdict = moveVerdict(item);
+  if (!moveDetailNavigation || !verdict) return;
+  const prompt = buildMoveExplainPrompt({
+    fenBefore: item.fenBefore, fenAfter: item.fenAfter, mv: item.move,
+    bestUci: item.bestMove, bestPv: item.pv, replyPv: item.replyPv,
+    evalWhiteBefore: item.evalWhiteBefore, evalWhiteAfter: item.evalWhiteAfter,
+    winBefore: item.winBefore, winAfter: item.winAfter,
+    verdictLabel: item.missedMateInOne ? 'Упущен мат в один ход' : MOVE_CLASS_LABELS[verdict], language: AI_LANGUAGE,
+  });
+  return requestReviewComment(moveReviewKey(item), prompt, renderMoveAiReview);
 }
 
 function sideTitle(color) {
@@ -841,34 +879,38 @@ function sideTitle(color) {
 }
 
 function eloCell(side) {
-  // По трём-пяти дебютным ходам «уровень ~1900» — шум: оценку показываем с того же
-  // числа ходов, с которого партия влияет на рейтинг. У соперника с известной силой — его рейтинг.
+  if (side.isStockfish) return '<span class="muted">—</span>';
+  // Для коротких партий сохраняем заявленную силу соперника, если она известна.
   if (side.elo == null || side.eloMoves < ELO_MIN_RATED_MOVES) {
     // Мало ходов, чтобы судить об уровне: у соперника с известной силой — его рейтинг
     if (side.knownElo != null) return `≈${side.knownElo}<small>${t('заявлено')}</small>`;
     return `<span class="muted">${t('мало ходов')}</span>`;
   }
   const known = side.knownElo != null ? `<small>${t('заявлено ≈{elo}', { elo: side.knownElo })}</small>` : '';
-  return `~${side.elo}${known}`;
+  return `≈${Math.round(side.elo / 50) * 50}${known}`;
 }
 
-function moveCardHtml(kind, item) {
-  const verdict = moveVerdict(item);
-  const title = kind === 'best'
-    ? (state.mode === 'friend' ? t('Лучший ход партии') : t('Ваш лучший ход'))
-    : (state.mode === 'friend' ? t('Худший ход партии') : t('Ваша главная ошибка'));
-  const winDelta = Math.round(item.winAfter - item.winBefore);
-  const detail = kind === 'best'
-    ? t('{label} · шансы {win}%', { label: t(MOVE_CLASS_LABELS[verdict] || 'Хороший ход'), win: Math.round(item.winAfter) })
-    : t('{label} · шансы {delta}%', { label: t(MOVE_CLASS_LABELS[verdict] || 'Неточность'), delta: `${winDelta > 0 ? '+' : '−'}${Math.abs(winDelta)}` });
-  return `<button type="button" class="move-card move-card-${kind}" data-fen="${escapeHtml(item.fenBefore)}" data-san="${escapeHtml(item.move.san)}">
+function reviewSideHeading(color, side) {
+  const title = escapeHtml(sideTitle(color));
+  if (!side.isStockfish) return title;
+  const difficulty = currentAiLevel().max
+    ? t('Максимальная сложность')
+    : t('Сложность {elo}', { elo: side.knownElo });
+  return `${title}<small>${escapeHtml(difficulty)}</small>`;
+}
+
+function moveCardHtml(kind, items) {
+  const title = t(kind === 'best' ? 'Лучшие ходы' : 'Ошибки и неточности');
+  const preview = items.map(m => moveNumberLabel(m) + m.move.san).join(' · ');
+  return `<button type="button" class="move-card move-card-${kind}" data-review-kind="${kind}">
     <span class="move-card-icon">${achievementIconSvg(kind === 'best' ? 'circle-check' : 'circle-x')}</span>
-    <span class="move-card-text"><span>${title}</span><small>${escapeHtml(detail)}</small></span>
-    <span class="move-card-san"><small>${moveNumberLabel(item)}</small>${escapeHtml(item.move.san)}</span>
+    <span class="move-card-text"><span>${title}</span><small>${escapeHtml(preview)}</small></span>
+    <span class="move-card-san" title="${escapeHtml(t('{n} в подборке', { n: items.length }))}">${items.length}</span>
   </button>`;
 }
 
-function renderAnalysis(stats, totalPly, comment, { refining = false } = {}) {
+function renderAnalysis(stats, totalPly, { refining = false } = {}) {
+  gameReviewStats = stats;
   lastMoveAnalysis = stats.moveAnalysis;
   const content = $id('analysisContent');
   const first = state.mode === 'friend' ? 'w' : state.playerColor;
@@ -879,32 +921,47 @@ function renderAnalysis(stats, totalPly, comment, { refining = false } = {}) {
   const triple = (s) => `<span class="ac-errors"><i class="is-inacc">${s.inaccuracies}</i><i class="is-mistake">${s.mistakes}</i><i class="is-blunder">${s.blunders}</i></span>`;
 
   let html = `<div class="analysis-compare">
-    <div class="ac-row ac-head"><span>${Math.ceil(totalPly / 2)} ${plural(Math.ceil(totalPly / 2), 'ход', 'хода', 'ходов')}</span><b>${escapeHtml(sideTitle(first))}</b><b>${escapeHtml(sideTitle(second))}</b></div>
+    <div class="ac-row ac-head"><span>${Math.ceil(totalPly / 2)} ${plural(Math.ceil(totalPly / 2), 'ход', 'хода', 'ходов')}</span><b>${reviewSideHeading(first, A)}</b><b>${reviewSideHeading(second, B)}</b></div>
     <div class="ac-row"><span>${t('Точность')}</span><b>${A.accuracy.toFixed(0)}%</b><b>${B.accuracy.toFixed(0)}%</b></div>
-    <div class="ac-row"><span>${t('Уровень игры')}</span><b>${eloCell(A)}</b><b>${eloCell(B)}</b></div>
+    <div class="ac-row"><span>${t('Эло за партию')}</span><b>${eloCell(A)}</b><b>${eloCell(B)}</b></div>
     <div class="ac-row"><span title="${escapeHtml(t('Средняя потеря за ход, в сотых долях пешки (CPL)'))}">${t('Средняя потеря')}</span><b>${A.avgCpl.toFixed(0)}</b><b>${B.avgCpl.toFixed(0)}</b></div>
     <div class="ac-row"><span>${t('Неточности · ошибки · зевки')}</span><b>${triple(A)}</b><b>${triple(B)}</b></div>
   </div>`;
 
-  if (stats.bestMoveObj || stats.worstMoveObj) {
-    html += `<div class="move-cards">${stats.bestMoveObj ? moveCardHtml('best', stats.bestMoveObj) : ''}${stats.worstMoveObj ? moveCardHtml('worst', stats.worstMoveObj) : ''}</div>`;
+  if (stats.bestMoves.length || stats.worstMoves.length) {
+    html += `<div class="move-cards">${stats.bestMoves.length ? moveCardHtml('best', stats.bestMoves) : ''}
+      ${stats.worstMoves.length ? moveCardHtml('worst', stats.worstMoves) : ''}</div>`;
   }
 
-  html += `<p class="analysis-comment">${escapeHtml(comment)}</p>`;
   if (refining) {
-    html += `<div class="analysis-disclaimer analysis-refining"><span>${t('Быстрый предварительный результат — значения скоро уточнятся.')}</span><div class="analysis-refining-loader"></div></div>`;
+    html += `<div class="analysis-disclaimer analysis-refining"><span>${t('Перепроверяем ключевые ходы.')}</span><div class="analysis-refining-loader"></div></div>`;
   }
-  html += `<p class="analysis-disclaimer">${t('Уровень — по средней потере за ход: ходы в уже решённой позиции весят меньше, дебютная теория и единственные ходы не считаются. Это грубая оценка этой партии; рейтинг аккаунта меняется по результату и силе соперника.')}</p>`;
+  html += `<p class="analysis-disclaimer">${t('Эло за партию — приблизительная оценка по качеству ходов. Рейтинг аккаунта зависит от результата и силы соперника.')}</p>`;
+  const focusedKind = content.contains(document.activeElement) ? document.activeElement.dataset.reviewKind : null;
   content.innerHTML = html;
 
   content.querySelectorAll('.move-card').forEach(card => {
     card.addEventListener('click', () => {
-      const label = card.classList.contains('move-card-best') ? 'best'
-        : card.classList.contains('move-card-worst') ? 'worst' : null;
-      openMoveDetail(card.dataset.fen, card.dataset.san, label);
-      if (label === 'best' && window.Achievements && !state.isReview) window.Achievements.trackBestMoveView();
+      const kind = card.dataset.reviewKind;
+      const items = kind === 'best' ? stats.bestMoves : stats.worstMoves;
+      const [item] = items;
+      openMoveDetail(item.fenBefore, item.move.san, { kind, items, index: 0 });
+      if (kind === 'best' && window.Achievements && !state.isReview) window.Achievements.trackBestMoveView();
     });
+    if (card.dataset.reviewKind === focusedKind) card.focus({ preventScroll: true });
   });
+  renderGameAiReview();
 }
 
 $id('requestAnalysisBtn').addEventListener('click', requestAnalysis);
+$id('gameAnalysisAiBtn').addEventListener('click', requestGameAiReview);
+$id('moveDetailAiBtn').addEventListener('click', requestMoveAiReview);
+$id('moveDetailPrevious').addEventListener('click', () => stepMoveDetail(-1));
+$id('moveDetailNext').addEventListener('click', () => stepMoveDetail(1));
+$id('moveDetailModal').addEventListener('keydown', (event) => {
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+  if (!moveDetailNavigation || moveDetailNavigation.items.length < 2) return;
+  event.preventDefault();
+  event.stopPropagation();
+  stepMoveDetail(event.key === 'ArrowLeft' ? -1 : 1);
+});

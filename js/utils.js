@@ -16,7 +16,7 @@ function showModal(id) {
   el.classList.remove('hidden');
   if (el.querySelector('[data-keyboard-modal]')) {
     modalTriggers.set(el, document.activeElement);
-    modalTabStops(el)[0]?.focus();
+    modalTabStops(el)[0]?.focus({ preventScroll: true });
   }
 }
 function hideModal(id) {

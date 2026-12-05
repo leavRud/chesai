@@ -76,7 +76,7 @@
       "image": "https://chesai.ru/assests/og-image.jpg",
       "isAccessibleForFree": true,
       "featureList": [
-        "Игра с компьютером (Stockfish, 12 уровней)",
+        "Игра с компьютером (Stockfish, 3 уровня)",
         "Игра с другом по ссылке",
         "Игра вдвоём на одном устройстве",
         "Персонажи под управлением нейросети",
@@ -117,7 +117,7 @@
       "name": "Нужна ли регистрация?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Для игры против Stockfish или с другом аккаунт не нужен. Для игры против персонажей, вопросов ИИ-помощнику и сохранения рейтинга Elo войдите по электронной почте, через Google или VK."
+        "text": "Чтобы играть против Stockfish или с другом — нет. Вход через Google или VK нужен для игры против персонажей, вопросов ИИ-помощнику и сохранения рейтинга Elo."
       }
     },
     {
@@ -125,7 +125,7 @@
       "name": "Насколько силён компьютер?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Соперник — Stockfish 18. Перед партией выберите цвет фигур и один из 12 уровней: от примерно 400 Elo до полной силы движка."
+        "text": "Соперник — Stockfish 18, один из сильнейших шахматных движков в мире. Уровней три: лёгкий (около 1400 Elo), средний (около 2150 Elo) и сложный (около 2900 Elo). Перед партией выберите уровень и цвет фигур."
       }
     },
     {
@@ -181,7 +181,7 @@
 </script>
 
 <!-- Язык интерфейса: словарь и t() нужны всем скриптам ниже -->
-<script src="js/i18n-en.js?v=stockfish-elo-scale"></script>
+<script src="js/i18n-en.js?v=20261206-release"></script>
 <script src="js/i18n.js"></script>
 
 <!-- Применяем тему ДО первой отрисовки -->
@@ -228,7 +228,7 @@ function homeKnightSource(accent) {
 <link rel="preload" href="assests/fonts/cormorant-garamond-600-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assests/fonts/fonts.css" />
 
-<link rel="stylesheet" href="style.css?v=character-setup-scroll" />
+<link rel="stylesheet" href="style.css?v=20261206-release" />
 </head>
 <body>
 
@@ -309,7 +309,7 @@ function homeKnightSource(accent) {
        не видно, всё то же самое пользователь найдёт в «О приложении» и FAQ -->
   <section class="sr-only" aria-labelledby="homeIntroTitle">
     <h1 id="homeIntroTitle">Шахматы онлайн с компьютером и нейросетью</h1>
-    <p>chesai — бесплатные шахматы онлайн в браузере. Играйте в шахматы с компьютером — движком Stockfish на 12 уровнях сложности, с другом по ссылке или на одном устройстве, или против персонажей, которыми управляет нейросеть: у каждого свой характер и стиль игры.</p>
+    <p>chesai — бесплатные шахматы онлайн в браузере. Играйте в шахматы с компьютером — движком Stockfish на трёх уровнях сложности, с другом по ссылке или на одном устройстве, или против персонажей, которыми управляет нейросеть: у каждого свой характер и стиль игры.</p>
     <p>ИИ-помощник объясняет ходы и позиции простым языком, а после партии Stockfish разбирает каждый ход и показывает ошибки. Рейтинг Elo, статистика и достижения сохраняются в аккаунте. Работает на компьютере и телефоне, без установки.</p>
     <p>chesai делает независимый разработчик Максим Чебаков. Исходный код открыт на <a href="https://github.com/leavRud/chesai">GitHub</a>, контакты и реквизиты — на странице <a href="contacts.html">«Контакты»</a>.</p>
   </section>
@@ -620,6 +620,10 @@ function homeKnightSource(accent) {
     <div id="analysisBlock" class="analysis-block hidden">
       <div id="analysisLoading" class="analysis-loading hidden"></div>
       <div id="analysisContent" class="analysis-content"></div>
+      <div id="gameAnalysisAi" class="review-ai hidden">
+        <button id="gameAnalysisAiBtn" class="btn btn-ghost" type="button">Разбор партии нейросетью · бесплатно</button>
+        <div id="gameAnalysisComment" class="analysis-comment hidden" role="status"></div>
+      </div>
     </div>
 
     <div class="modal-actions result-actions">
@@ -749,7 +753,7 @@ function homeKnightSource(accent) {
 </div>
 
 <div id="moveDetailModal" class="modal-overlay hidden achv-modal-overlay">
-  <div class="modal neumorphic-raised wide achv-modal move-detail-modal">
+  <div class="modal neumorphic-raised wide achv-modal move-detail-modal" role="dialog" aria-modal="true" aria-labelledby="moveDetailTitle" data-keyboard-modal>
     <div class="achv-modal-header">
       <div class="h2" role="heading" aria-level="2" id="moveDetailTitle">Анализ хода</div>
       <button id="moveDetailCloseBtn" class="settings-close-btn" type="button" aria-label="Закрыть">✕</button>
@@ -761,6 +765,11 @@ function homeKnightSource(accent) {
           <svg id="moveDetailArrow" class="move-detail-arrow" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
         </div>
         <div id="moveDetailLegend" class="md-legend"></div>
+        <div id="moveDetailNavigation" class="move-detail-navigation hidden">
+          <button id="moveDetailPrevious" class="btn btn-ghost" type="button" aria-label="Предыдущий ход">‹</button>
+          <span id="moveDetailCounter" aria-live="polite"></span>
+          <button id="moveDetailNext" class="btn btn-ghost" type="button" aria-label="Следующий ход">›</button>
+        </div>
       </div>
       <div class="move-detail-info">
         <div class="move-detail-info-head">
@@ -768,8 +777,11 @@ function homeKnightSource(accent) {
           <div id="moveDetailSan" class="move-detail-san"></div>
         </div>
         <div id="moveDetailFacts" class="md-facts"></div>
-        <div id="moveDetailLoading" class="move-detail-loading"></div>
-        <div id="moveDetailComment" class="analysis-comment md-comment hidden"></div>
+        <div id="moveDetailLoading" class="move-detail-loading hidden"></div>
+        <div class="review-ai">
+          <button id="moveDetailAiBtn" class="btn btn-ghost hidden" type="button">Разбор нейросети · 1 вопрос</button>
+          <div id="moveDetailComment" class="analysis-comment md-comment hidden" role="status"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -947,11 +959,11 @@ function homeKnightSource(accent) {
           </details>
           <details class="faq-item">
             <summary>Нужна ли регистрация?</summary>
-            <p>Для игры против Stockfish или с другом аккаунт не нужен. Для игры против персонажей, вопросов ИИ-помощнику и сохранения рейтинга Elo войдите по электронной почте, через Google или VK.</p>
+            <p>Чтобы играть против Stockfish или с другом — нет. Вход через Google или VK нужен для игры против персонажей, вопросов ИИ-помощнику и сохранения рейтинга Elo.</p>
           </details>
           <details class="faq-item">
             <summary>Насколько силён компьютер?</summary>
-            <p>Соперник — Stockfish 18. Перед партией выберите цвет фигур и один из 12 уровней: от примерно 400 Elo до полной силы движка.</p>
+            <p>Соперник — Stockfish 18, один из сильнейших шахматных движков в мире. Уровней три: лёгкий (около 1400 Elo), средний (около 2150 Elo) и сложный (около 2900 Elo). Перед партией выберите уровень и цвет фигур.</p>
           </details>
           <details class="faq-item">
             <summary>Кто такие персонажи?</summary>
@@ -1431,7 +1443,7 @@ function homeKnightSource(accent) {
      обычной центральной модалкой (см. п.17 ТЗ), а не view в боковой панели.
      Оформлена в тёплом тёмном стекле — как боковая панель настроек/меню. -->
 <div id="authModal" class="modal-overlay achv-modal-overlay hidden">
-  <div class="modal achv-modal auth-modal">
+  <div class="modal achv-modal auth-modal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle" data-keyboard-modal>
     <div class="achv-modal-header auth-modal-header">
       <div class="h2" role="heading" aria-level="2" id="authModalTitle">Вход в аккаунт</div>
       <button id="authCloseBtn" class="settings-close-btn" type="button" aria-label="Закрыть">✕</button>
@@ -1600,26 +1612,26 @@ function homeKnightSource(accent) {
 <script>translatePage();</script>
 <script src="js/analytics.js"></script>
 <script src="js/state.js"></script>
-<script src="js/utils.js?v=44b0adf"></script>
+<script src="js/utils.js?v=20261206-release"></script>
 <script src="js/vk.js"></script>
 <script src="js/theme.js"></script>
 <script src="js/packs.js"></script>
-<script src="js/ai-api.js?v=44b0adf"></script>
+<script src="js/ai-api.js?v=20261206-release"></script>
 <script src="js/tour-loader.js"></script>
-<script src="js/engine.js"></script>
+<script src="js/engine.js?v=20261206-release"></script>
 <script src="js/ai-prompts.js"></script>
 <script src="js/loading-screen.js"></script>
-<script src="js/home-screen.js?v=stockfish-wheel-ticks"></script>
-<script src="js/openings.js?v=20261206-character-knowledge"></script>
-<script src="js/characters.js?v=20261206-character-knowledge"></script>
+<script src="js/home-screen.js?v=20261206-release"></script>
+<script src="js/openings.js?v=20261206-release"></script>
+<script src="js/characters.js?v=20261206-release"></script>
 <script defer src="js/character-name-catalog.js"></script>
 <script defer src="js/character-name-suggestion.js"></script>
-<script src="js/history.js?v=44b0adf"></script>
+<script src="js/history.js?v=20261206-release"></script>
 <script src="js/home-background.js"></script>
-<script src="js/game.js?v=stockfish-panorama"></script>
-<script src="js/opponents.js?v=20261206-character-knowledge"></script>
-<script src="js/chat.js?v=44b0adf"></script>
-<script src="js/analysis.js"></script>
+<script src="js/game.js?v=20261206-release"></script>
+<script src="js/opponents.js?v=20261206-release"></script>
+<script src="js/chat.js?v=20261206-release"></script>
+<script src="js/analysis.js?v=20261206-release"></script>
 <script src="js/share.js"></script>
 <script src="js/push.js"></script>
 <script src="js/online.js?v=44b0adf"></script>
@@ -1627,10 +1639,10 @@ function homeKnightSource(accent) {
 <script src="js/effects.js"></script>
 <script src="js/settings.js?v=44b0adf"></script>
 <script src="js/profile-frames.js"></script>
-<script src="js/account.js"></script>
+<script src="js/account.js?v=20261206-release"></script>
 <script src="js/side-panel.js?v=achievement-notifications"></script>
-<script src="js/side-panel-views.js?v=44b0adf"></script>
-<script src="js/onboarding.js"></script>
+<script src="js/side-panel-views.js?v=20261206-release"></script>
+<script src="js/onboarding.js?v=20261206-release"></script>
 <script src="js/main.js?v=44b0adf"></script>
 <script src="js/pwa.js"></script>
 

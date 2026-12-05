@@ -236,19 +236,32 @@ function appendChatMessage(role, text, { typewriter = false } = {}) {
    Пока персонаж готовит реплику без вопроса игрока, писать нельзя: иначе
    вопрос и самостоятельная реплика разминутся, и в чате окажутся два ответа
    подряд, не связанные друг с другом. */
-function showCharacterTypingBubble() {
-  if ($id('characterTypingBubble')) return;
+function showChatTypingBubble(id, characterName = '') {
+  if ($id(id)) return;
   const div = document.createElement('div');
-  div.id = 'characterTypingBubble';
-  div.className = 'msg msg-character msg-typing';
-  div.innerHTML = '<span class="msg-character-name"></span><span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span>';
-  div.querySelector('.msg-character-name').textContent = state.character ? state.character.name : '';
+  div.id = id;
+  div.className = `msg msg-${characterName ? 'character' : 'assistant'} msg-typing`;
+  div.setAttribute('role', 'status');
+  div.setAttribute('aria-label', t('Думаю…'));
+  if (characterName) {
+    const name = document.createElement('span');
+    name.className = 'msg-character-name';
+    name.textContent = characterName;
+    div.appendChild(name);
+  }
+  const dots = document.createElement('span');
+  dots.className = 'typing-dots';
+  dots.setAttribute('aria-hidden', 'true');
+  dots.innerHTML = '<i></i><i></i><i></i>';
+  div.appendChild(dots);
   $id('chatLog').appendChild(div);
   $id('chatLog').scrollTop = $id('chatLog').scrollHeight;
 }
+function removeChatTypingBubble(id) {
+  $id(id)?.remove();
+}
 function removeCharacterTypingBubble() {
-  const el = $id('characterTypingBubble');
-  if (el) el.remove();
+  removeChatTypingBubble('characterTypingBubble');
 }
 
 // Подсказка в поле ввода для текущей партии. Считается каждый раз заново:
@@ -268,7 +281,7 @@ function setCharacterTyping(isTyping) {
     ? t('{name} пишет…', { name: state.character.name })
     : defaultChatPlaceholder());
   $id('askBtn').disabled = isTyping || state.isAsking || input.value.trim().length === 0;
-  if (isTyping) showCharacterTypingBubble();
+  if (isTyping) showChatTypingBubble('characterTypingBubble', state.character?.name);
   else removeCharacterTypingBubble();
 }
 
@@ -280,6 +293,11 @@ function setAskLoading(isLoading) {
   state.isAsking = isLoading;
   $id('askBtn').disabled = isLoading || state.characterTyping || $id('chatInput').value.trim().length === 0;
   $id('askBtn').textContent = isLoading ? t('Думаю…') : t('Спросить');
+  if (isLoading) {
+    showChatTypingBubble('questionTypingBubble', state.mode === 'characters' ? state.character?.name : '');
+  } else {
+    removeChatTypingBubble('questionTypingBubble');
+  }
 }
 
 async function handleAsk() {
@@ -298,38 +316,48 @@ async function handleAsk() {
   input.value = '';
   appendChatMessage('user', question);
   setAskLoading(true);
+  setChatQuestionPending(true);
   trackGoal('ai_question', { mode: state.mode });
-
-  const contextualUser = await buildChatContextMessage(question);
-  state.chatApiHistory.push({ role: 'user', content: contextualUser });
+  const game = state.game;
+  let requestStarted = false;
 
   try {
+    const contextualUser = await buildChatContextMessage(question);
+    if (state.game !== game) return;
+    const userMessage = { role: 'user', content: contextualUser };
     const messages = [
       { role: 'system', content: buildChatSystemPrompt() },
-      ...trimHistory(state.chatApiHistory)
+      ...trimHistory([...state.chatApiHistory, userMessage])
     ];
     const isCharacterChat = state.mode === 'characters' && !!state.character;
     // Модель выбирает сервер по задаче: персонажу — быстрая, вопросу о позиции —
     // посильнее. Персонажу ещё и температура повыше.
     const temperature = isCharacterChat ? 0.95 : state.settings.temperature / 10;
+    requestStarted = true;
     const reply = await provodChat(messages, { temperature, task: isCharacterChat ? 'character' : 'position' });
+    setChatQuestionPending(false);
+    if (state.game !== game) return;
     const cleanReply = stripMarkdown(reply);
-    state.chatApiHistory.push({ role: 'assistant', content: reply });
+    state.chatApiHistory.push(userMessage, { role: 'assistant', content: reply });
     const isCharacterReply = state.mode === 'characters' && state.character;
     if (isCharacterReply) {
       // Только что ответил игроку — сам заговорит не раньше, чем через паузу
       state.pliesSinceCharacterSpoke = 0;
       state.lastAutoReplyTime = Date.now();
     }
+    removeChatTypingBubble('questionTypingBubble');
     await appendChatMessage(isCharacterReply ? 'character' : 'assistant', cleanReply || t('(пустой ответ модели)'), { typewriter: true });
     hideConnectionBanner();
   } catch (error) {
     console.error('Ошибка чата:', error);
-    // Вопрос без ответа не должен оставаться в истории, которая уходит модели.
-    state.chatApiHistory.pop();
-    appendChatMessage('system', chatErrorMessage(error));
     if (error.code === 'AUTH_REQUIRED') { chatSignedIn = false; renderChatQuota(null); openAuthModal(); }
+    else if (requestStarted) refreshChatQuota().catch(console.error);
+    if (state.game === game) {
+      removeChatTypingBubble('questionTypingBubble');
+      appendChatMessage('system', chatErrorMessage(error));
+    }
   } finally {
+    setChatQuestionPending(false);
     setAskLoading(false);
   }
 }

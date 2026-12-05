@@ -24,16 +24,30 @@ async function provodChat(messages, { temperature = 0.6, kind = 'question', task
     err.code = code;
     throw err;
   }
-  if (data?.quota) renderChatQuota(data.quota);
+  if (kind === 'question' && data?.quota) renderChatQuota(data.quota);
   return fixStrayLineBreaks(data?.choices?.[0]?.message?.content ?? ''); // js/utils.js
 }
 
 /* ---- Дневной лимит вопросов (этап 0: бесплатно, но только после входа) ---- */
 let chatSignedIn = false;
 let lastChatQuota = null; // последний ответ get_chat_quota — его же показывает профиль
+let pendingChatQuota = null;
+
+function setChatQuestionPending(pending) {
+  if (!pending && !pendingChatQuota) return;
+  const quota = lastChatQuota;
+  pendingChatQuota = pending && quota ? { ...quota } : null;
+  if (pendingChatQuota) {
+    if (quota.daily_used < quota.daily_limit) pendingChatQuota.daily_used++;
+    else pendingChatQuota.bonus_left = Math.max(0, quota.bonus_left - 1);
+  }
+  renderChatQuota(quota);
+}
 
 function renderChatQuota(quota) {
   lastChatQuota = chatSignedIn ? quota : null;
+  if (!chatSignedIn) pendingChatQuota = null;
+  quota = pendingChatQuota || lastChatQuota;
   renderProfileQuota();
   const el = $id('chatQuota');
   if (!el) return;
@@ -62,7 +76,7 @@ function renderChatQuota(quota) {
 function renderProfileQuota() {
   const box = $id('profileQuota');
   if (!box) return;
-  const quota = lastChatQuota;
+  const quota = pendingChatQuota || lastChatQuota;
   box.classList.toggle('hidden', !quota);
   if (!quota) return;
   const left = Math.max(0, quota.daily_limit - quota.daily_used);
@@ -296,7 +310,7 @@ async function refreshChatQuota() {
   chatSignedIn = !!session;
   if (!chatSignedIn) { renderChatQuota(null); return; }
   const { data, error } = await sb.rpc('get_chat_quota');
-  renderChatQuota(error ? null : data?.[0]);
+  if (!error) renderChatQuota(data?.[0]);
 }
 window.refreshChatQuota = refreshChatQuota;
 

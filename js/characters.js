@@ -276,9 +276,10 @@ $id('charCreateBtn').addEventListener('click', () => {
   // Создаёт персонажа нейросеть — гостя просим войти, после входа создание продолжится
   if (!chatSignedIn) {
     rememberPendingCharacterCreate(input);
-    openAuthModal(input.type === 'name'
+    const reason = input.type === 'name'
       ? t('Войдите, и нейросеть создаст персонажа «{name}»', { name: input.value })
-      : t('Войдите, и нейросеть создаст вашего персонажа'));
+      : t('Войдите, и нейросеть создаст вашего персонажа');
+    openAuthModal(reason, { mode: 'register' });
     return;
   }
   charState.lastInput = input;
@@ -331,7 +332,7 @@ $id('charCardPlayBtn').addEventListener('click', () => {
   if (!chatSignedIn) {
     rememberPendingSharedCharacter();
     trackGoal('character_play_login');
-    openAuthModal(t('Войдите, чтобы сыграть с персонажем «{name}»: им управляет нейросеть', { name: state.character.name }));
+    openAuthModal(t('Войдите, чтобы сыграть с персонажем «{name}»: им управляет нейросеть', { name: state.character.name }), { mode: 'register' });
     return;
   }
   if (!confirmNewLocalGame()) return;

@@ -147,12 +147,9 @@ function renderMenuProfile() {
   }
 }
 
-/* ---- Мок-авторизация (полностью локальная, без сервера) ----
-   Вход — короткое самостоятельное действие, поэтому остаётся обычной
-   модалкой (см. правило: модалки — только для коротких действий),
-   а не view боковой панели. */
+/* ---- Окно входа и регистрации ---- */
 // reason — почему просим войти; показывается строкой под заголовком окна.
-function openAuthModal(reason = '') {
+function openAuthModal(reason = '', { mode = 'login' } = {}) {
   const reasonEl = $id('authReason');
   reasonEl.textContent = reason;
   reasonEl.classList.toggle('hidden', !reason);
@@ -161,10 +158,10 @@ function openAuthModal(reason = '') {
     const el = $id(id);
     if (el) el.value = '';
   });
-  setAuthMode('login');
+  setAuthMode(mode);
   updatePasswordStrength('');
   showModal('authModal');
-  setTimeout(() => { const el = $id('authLoginEmail'); if (el) el.focus(); }, 50);
+  $id('authModal').querySelector('.auth-modal').scrollTop = 0;
 }
 async function handleLogout() {
   await sb.auth.signOut();

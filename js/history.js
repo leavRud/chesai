@@ -551,6 +551,7 @@ async function openSavedGame(rec) {
   state.chatDisplay = [];
   state.chatApiHistory = [];
   state.gameStartedAt = Date.now() - (rec.duration_sec || 0) * 1000;
+  resetGameReview();
   clearAnalysisCache();
   lastGameRecord = rec;
 

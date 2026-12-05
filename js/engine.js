@@ -83,11 +83,9 @@ const analysisCache = new Map();
 // конкретной задачи (чат, review, обычный запрос).
 const ANALYSIS_TARGET = {
   chatMinDepth: 16,      // качество, нужное для ответа нейросети в чате
-  reviewBaseDepth: 14,   // базовая глубина для всех позиций партии при Review
-  reviewCriticalDepth: 20, // глубина для критических ходов при Review
+  reviewBaseDepth: 14,   // целевая глубина для фонового уточнения при Review
   weakChatMinDepth: 12,
   weakReviewBaseDepth: 10,
-  weakReviewCriticalDepth: 14,
 };
 
 // Приоритеты приоритетной очереди «отложенного углубления» старых позиций.
@@ -121,7 +119,7 @@ function dequeueAnalysisTask() { return analysisQueue.shift() || null; }
 // Есть ли уже в кэше результат нужного (или большего) качества для этой FEN.
 function isAnalysisGoodEnough(fen, minDepth) {
   const cached = analysisCache.get(fen);
-  return !!cached && cached.depth >= (minDepth || 0);
+  return cached?.score != null && cached.depth >= (minDepth || 0);
 }
 
 // Грубая оценка «уверенности» в результате: смотрим не только на depth, но и
@@ -146,7 +144,7 @@ function computeAnalysisConfidence(entry) {
 // { fen, bestMove, score, pv, depth, seldepth, nodes, timeMs, multipv,
 //   scoreHistory, confidence, timestamp }
 function mergeAnalysisResult(fen, result) {
-  if (!fen || !result) return;
+  if (!fen || result?.score == null) return;
   const prev = analysisCache.get(fen);
   const candidate = {
     fen,
@@ -284,23 +282,28 @@ function emptyAnalysisResult() {
 function runEngineAnalysis(fen, opts = {}) {
   return new Promise((resolve) => {
     if (!stockfish || !isEngineReady) { resolve(emptyAnalysisResult()); return; }
+    const worker = stockfish;
     const startedAt = Date.now();
     const latest = emptyAnalysisResult();
     let resolved = false;
-    const finish = (bestMoveFromUci) => {
+    const finish = (bestMoveFromUci, completed = true) => {
       if (resolved) return;
       resolved = true;
-      stockfish.removeEventListener('message', handler);
+      worker.removeEventListener('message', handler);
       clearTimeout(safetyTimer);
       if (hardKillTimer) clearTimeout(hardKillTimer);
-      if (bestMoveFromUci) latest.bestMove = bestMoveFromUci;
+      if (!latest.bestMove && bestMoveFromUci) latest.bestMove = bestMoveFromUci;
+      if (completed) {
+        worker.postMessage(`setoption name Skill Level value ${state.skillLevel ?? 20}`);
+      }
       if (!latest.timeMs) latest.timeMs = Date.now() - startedAt;
       resolve(latest);
     };
     const handler = (e) => {
       const msg = e.data;
       if (typeof msg !== 'string') return;
-      if (msg.startsWith('info') && msg.indexOf(' pv ') !== -1) {
+      if (msg.startsWith('info') && (msg.includes(' pv ') || msg.startsWith('info depth 0 score '))) {
+        if (msg.includes(' lowerbound ') || msg.includes(' upperbound ')) return;
         const parts = msg.split(' ');
         const scoreIdx = parts.indexOf('score');
         const depthIdx = parts.indexOf('depth');
@@ -360,11 +363,11 @@ function runEngineAnalysis(fen, opts = {}) {
     const requestStop = () => {
       if (stopSent || resolved) return;
       stopSent = true;
-      if (stockfish) stockfish.postMessage('stop');
+      worker.postMessage('stop');
       hardKillTimer = setTimeout(() => {
         if (resolved) return;
         console.error('Stockfish не ответил на stop — перезапускаю движок.');
-        finish(null);
+        finish(null, false);
         restartStockfishEngine();
       }, 8000);
     };
@@ -372,11 +375,14 @@ function runEngineAnalysis(fen, opts = {}) {
     const safetyTimer = setTimeout(requestStop,
       opts.infinite ? 120000 : (opts.movetime || (opts.depth ? opts.depth * 1500 : 3000)) + 8000);
 
-    stockfish.addEventListener('message', handler);
-    stockfish.postMessage('position fen ' + fen);
-    if (opts.infinite) stockfish.postMessage('go infinite');
-    else if (opts.depth) stockfish.postMessage(`go depth ${opts.depth}`);
-    else stockfish.postMessage(`go movetime ${opts.movetime || 400}`);
+    worker.addEventListener('message', handler);
+    worker.postMessage('setoption name Skill Level value 20');
+    worker.postMessage('position fen ' + fen);
+    if (opts.infinite) worker.postMessage('go infinite');
+    else if (opts.depth) {
+      const time = opts.movetime ? ` movetime ${opts.movetime}` : '';
+      worker.postMessage(`go depth ${opts.depth}${time}`);
+    } else worker.postMessage(`go movetime ${opts.movetime || 400}`);
   });
 }
 
@@ -445,7 +451,7 @@ async function processAnalysisQueueOnce() {
   if (!task) return;
   if (!stockfish || isAnalysisGoodEnough(task.fen, task.targetDepth)) return;
   try {
-    const result = await queueEngineTask(() => runEngineAnalysis(task.fen, { depth: task.targetDepth }));
+    const result = await queueEngineTask(() => runEngineAnalysis(task.fen, { depth: task.targetDepth, movetime: 180 }));
     mergeAnalysisResult(task.fen, result);
   } catch (e) { /* игнорируем — попробуем в следующий раз */ }
 }
@@ -456,9 +462,11 @@ async function processAnalysisQueueOnce() {
 // считается окончательно проанализированной — ТЗ п.3), и, если партия не
 // окончена, запускает живой анализ новой текущей позиции.
 async function advanceBackgroundAnalysis() {
+  const game = state.game;
   const outgoingFen = bgAnalysisState.fen;
-  const moverColor = state.game ? (state.game.turn() === 'w' ? 'b' : 'w') : null; // кто только что сходил
+  const moverColor = game ? (game.turn() === 'w' ? 'b' : 'w') : null; // кто только что сходил
   await stopBackgroundAnalysis();
+  if (state.game !== game) return;
 
   if (outgoingFen) {
     const isAiMove = (state.mode === 'ai' || state.mode === 'characters') && moverColor === state.aiColor;
@@ -472,8 +480,8 @@ async function advanceBackgroundAnalysis() {
 
   if (state.isGameOver || !state.game) return;
   const ready = await waitForEngine(4000);
-  if (!ready || state.isGameOver || !state.game) return;
-  startBackgroundAnalysis(state.game.fen());
+  if (!ready || state.isGameOver || state.game !== game) return;
+  startBackgroundAnalysis(game.fen());
 }
 
 async function searchBestMove(fen, { movetime = 700 } = {}) {
@@ -512,24 +520,26 @@ async function searchBestMove(fen, { movetime = 700 } = {}) {
 // кэша ниже minDepth, движок доанализирует эту же позицию дальше и
 // результат сольётся в кэш через mergeAnalysisResult (не откатится назад).
 // Повторный запуск Stockfish «с нуля» для уже достаточно глубокой позиции
-// не выполняется.
-async function analyzePosition(fen, { movetime = 400, minDepth = 0 } = {}) {
-  const cached = analysisCache.get(fen);
-  if (cached && cached.depth >= minDepth) return cached;
+// не выполняется. При timeBounded поиск завершится также по лимиту movetime.
+async function analyzePosition(fen, { movetime = 400, minDepth = 0, timeBounded = false } = {}) {
+  if (isAnalysisGoodEnough(fen, minDepth)) return analysisCache.get(fen);
 
   // Останавливаем фоновый анализ (не важно, для этой позиции он идёт или
   // для другой) — движок должен быть свободен перед разовым запросом.
   await stopBackgroundAnalysis();
 
-  const freshlyCached = analysisCache.get(fen);
-  if (freshlyCached && freshlyCached.depth >= minDepth) return freshlyCached;
+  return queueEngineTask(async () => {
+    const cached = analysisCache.get(fen);
+    if (isAnalysisGoodEnough(fen, minDepth)) return cached;
 
-  const targetDepth = Math.max(minDepth, freshlyCached ? freshlyCached.depth + 1 : 0);
-  const result = targetDepth > 0
-    ? await queueEngineTask(() => runEngineAnalysis(fen, { depth: targetDepth }))
-    : await queueEngineTask(() => runEngineAnalysis(fen, { movetime }));
-  mergeAnalysisResult(fen, result);
-  return analysisCache.get(fen);
+    const targetDepth = Math.max(minDepth, cached ? cached.depth + 1 : 0);
+    const search = targetDepth > 0
+      ? { depth: targetDepth, movetime: timeBounded ? movetime : undefined }
+      : { movetime };
+    const result = await runEngineAnalysis(fen, search);
+    mergeAnalysisResult(fen, result);
+    return analysisCache.get(fen);
+  });
 }
 
 function movetimeForSkill(level) {
