@@ -595,7 +595,7 @@ function charBarRow(label, value, next = null) {
   const changes = to !== pct;
   const cut = to > 0 && to < pct
     ? `<svg class="char-bar-cut" viewBox="0 0 8 10" preserveAspectRatio="none" aria-hidden="true"
-        style="left:${to / pct * 100}%"><path d="M .9 -.1 A 5.1 5.1 0 0 1 .9 10.1"/></svg>` : '';
+        style="left:${to / pct * 100}%"><path d="M 0 .45 H 2 C 4.4 .45 6 2.45 6 5 C 6 7.55 4.4 9.55 2 9.55 H 0"/></svg>` : '';
   const fill = `<span class="char-bar-fill" style="width:${pct}%; background-color:${traitColor(pct)};">${cut}</span>`;
   const ghost = to > pct
     ? `<span class="char-bar-ghost" style="width:${to}%; background-color:${traitColor(to)};"></span>` : '';
