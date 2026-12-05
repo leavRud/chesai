@@ -228,7 +228,7 @@ function homeKnightSource(accent) {
 <link rel="preload" href="assests/fonts/cormorant-garamond-600-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assests/fonts/fonts.css" />
 
-<link rel="stylesheet" href="style.css?v=character-trait-edge" />
+<link rel="stylesheet" href="style.css?v=character-setup-scroll" />
 </head>
 <body>
 
@@ -487,29 +487,31 @@ function homeKnightSource(accent) {
 <!-- ============ МОДАЛКА: НАСТРОЙКА ПЕРСОНАЖА ============ -->
 <div id="characterSetupModal" class="modal-overlay hidden">
   <div class="modal neumorphic-raised wide character-modal">
-    <div class="h2" role="heading" aria-level="2">Против персонажа</div>
-    <p class="modal-sub">Выберите готовое имя или создайте своего персонажа — нейросеть создаст его игровой профиль и стиль игры.</p>
+    <div class="character-setup-body">
+      <div class="h2" role="heading" aria-level="2">Против персонажа</div>
+      <p class="modal-sub">Выберите готовое имя или создайте своего персонажа — нейросеть создаст его игровой профиль и стиль игры.</p>
 
-    <div class="char-tabs" role="tablist">
-      <button type="button" class="char-tab is-active" data-tab="name" role="tab" aria-selected="true">Имя персонажа</button>
-      <button type="button" class="char-tab" data-tab="desc" role="tab" aria-selected="false">Создать своего персонажа</button>
+      <div class="char-tabs" role="tablist">
+        <button type="button" class="char-tab is-active" data-tab="name" role="tab" aria-selected="true">Имя персонажа</button>
+        <button type="button" class="char-tab" data-tab="desc" role="tab" aria-selected="false">Создать своего персонажа</button>
+      </div>
+
+      <div id="charNameTab" class="char-tab-panel">
+        <input id="charNameInput" type="text" class="char-text-input" placeholder="Например: Магнус Карлсен, Шерлок Холмс, Гэндальф…" maxlength="60" aria-label="Имя персонажа">
+        <button type="button" id="charNameSuggestion" class="char-example-chip hidden" hidden></button>
+        <div class="char-examples" id="charExamples"></div>
+      </div>
+
+      <!-- Готовые персонажи показываются только на вкладке «Создать своего персонажа» -->
+      <div id="charDescTab" class="char-tab-panel hidden">
+        <div class="char-section-title">Готовые персонажи</div>
+        <div id="charPresets" class="char-presets"></div>
+        <div class="char-section-title">Или опишите своего</div>
+        <textarea id="charDescInput" class="char-textarea" rows="4" maxlength="500" placeholder="Опишите характер и стиль игры персонажа. Например: «Старый гроссмейстер, который ненавидит ничьи и всегда жертвует фигуры»…" aria-label="Описание персонажа"></textarea>
+      </div>
+
+      <div id="charSetupError" class="char-setup-error hidden"></div>
     </div>
-
-    <div id="charNameTab" class="char-tab-panel">
-      <input id="charNameInput" type="text" class="char-text-input" placeholder="Например: Магнус Карлсен, Шерлок Холмс, Гэндальф…" maxlength="60" aria-label="Имя персонажа">
-      <button type="button" id="charNameSuggestion" class="char-example-chip hidden" hidden></button>
-      <div class="char-examples" id="charExamples"></div>
-    </div>
-
-    <!-- Готовые персонажи показываются только на вкладке «Создать своего персонажа» -->
-    <div id="charDescTab" class="char-tab-panel hidden">
-      <div class="char-section-title">Готовые персонажи</div>
-      <div id="charPresets" class="char-presets"></div>
-      <div class="char-section-title">Или опишите своего</div>
-      <textarea id="charDescInput" class="char-textarea" rows="4" maxlength="500" placeholder="Опишите характер и стиль игры персонажа. Например: «Старый гроссмейстер, который ненавидит ничьи и всегда жертвует фигуры»…" aria-label="Описание персонажа"></textarea>
-    </div>
-
-    <div id="charSetupError" class="char-setup-error hidden"></div>
 
     <div class="modal-actions">
       <button id="charCreateBtn" class="btn btn-accent" type="button">Создать персонажа</button>
@@ -1609,7 +1611,7 @@ function homeKnightSource(accent) {
 <script src="js/loading-screen.js"></script>
 <script src="js/home-screen.js?v=stockfish-wheel-ticks"></script>
 <script src="js/openings.js"></script>
-<script src="js/characters.js?v=character-trait-outline"></script>
+<script src="js/characters.js?v=character-setup-scroll"></script>
 <script defer src="js/character-name-catalog.js"></script>
 <script defer src="js/character-name-suggestion.js"></script>
 <script src="js/history.js?v=44b0adf"></script>

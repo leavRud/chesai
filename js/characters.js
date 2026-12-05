@@ -20,7 +20,7 @@ function openCharacterSetup({ keepTab = false } = {}) {
   // Как раньше: открывается вкладка «Имя персонажа»
   setCharTab(keepTab ? charState.activeTab : 'name');
   showModal('characterSetupModal');
-  $id('characterSetupModal').querySelector('.modal').scrollTop = 0;
+  $id('characterSetupModal').querySelector('.character-setup-body').scrollTop = 0;
 
   // Заполняем примеры из статистики
   const examplesContainer = document.getElementById('charExamples');
