@@ -238,7 +238,7 @@ document.querySelectorAll('.char-tab').forEach(tab => {
   tab.addEventListener('click', () => setCharTab(tab.dataset.tab));
 });
 
-document.querySelectorAll('.char-example-chip').forEach(chip => {
+document.querySelectorAll('#charExamples .char-example-chip[data-name]').forEach(chip => {
   chip.addEventListener('click', () => {
     $id('charNameInput').value = chip.dataset.name;
   });
