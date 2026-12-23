@@ -13,14 +13,27 @@
 // 'move' (разбор хода и партии), 'character_create', 'character' (реплики
 // персонажа). Если модель задачи не ответила, сервер повторит на запасной.
 // fresh: true — не брать готовый ответ из базы персонажей (кнопка «Перегенерировать»)
-async function provodChat(messages, { temperature = 0.6, kind = 'question', task, fresh = false } = {}) {
+// После отказа не блокируем ввод и не запрашиваем автоматические реплики до полуночи по Москве.
+function gameQuotaKey() {
+  const day = new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10);
+  return day + '/' + localGameOwner;
+}
+function gameQuotaExhausted() {
+  return state.gameLimitNotified === gameQuotaKey();
+}
+
+async function provodChat(messages, { temperature = 0.6, kind = 'question', task, reason, fresh = false } = {}) {
+  const quotaKey = gameQuotaKey();
+  const creating = task === 'character_create';
+  const characterName = !creating && state.mode === 'characters' ? state.character?.name : undefined;
   const { data, error } = await sb.functions.invoke('chat-proxy', {
-    body: { messages, temperature, kind, task, fresh },
+    body: { messages, temperature, kind, task, fresh, reason, gameId: creating ? undefined : state.apiGameId, characterName },
   });
   if (error) {
     let code = null;
     try { code = (await error.context?.json())?.error ?? null; } catch (e) { /* тело ответа не JSON */ }
     const err = new Error(t('Provod.ai ошибка: {error}', { error: code || error.message }));
+    if (code === 'GAME_LIMIT_REACHED') state.gameLimitNotified = quotaKey;
     err.code = code;
     throw err;
   }

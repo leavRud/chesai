@@ -12,7 +12,7 @@ const GAME_HISTORY_KEY = 'chessGameHistory';
 const GAME_HISTORY_LOCAL_LIMIT = 30;
 const GAME_HISTORY_REMOTE_LIMIT = 100;
 const GAME_HISTORY_PAGE = 20;
-const GAME_HISTORY_COLUMNS = 'id, played_at, mode, player_color, result, reason, summary, opponent, opponent_elo, skill_level, character, pgn, moves, duration_sec, player_elo';
+const GAME_HISTORY_COLUMNS = 'id, played_at, mode, player_color, result, reason, summary, opponent, opponent_elo, skill_level, character, pgn, moves, duration_sec, player_elo, api_game_id';
 
 // Запись последней законченной (или открытой из истории) партии — для кнопок PGN в итоге.
 let lastGameRecord = null;
@@ -97,6 +97,7 @@ function buildGameRecord({ reason, winner, summary }) {
   const plies = state.game.history().length;
   const rec = {
     id: `local-${Date.now()}`,
+    api_game_id: state.apiGameId || null,
     played_at: new Date().toISOString(),
     mode,
     player_color: playerColor,
@@ -245,6 +246,7 @@ function saveLocalGame() {
     version: 1, id, owner, tab: localGameTab, mode: state.mode, color: state.playerColor,
     aiLevel: state.aiLevel, skill: state.skillLevel,
     character: state.mode === 'characters' ? state.character : null,
+    autoRepliesThisGame: state.autoRepliesThisGame,
     characterPhase: state.characterPhase, characterEloLog: state.characterEloLog,
     moves: moves.map(uciOf), elapsed: Date.now() - state.gameStartedAt,
     clock: { enabled: state.timeLimited, white: state.timeWhite, black: state.timeBlack },
@@ -546,6 +548,7 @@ async function openSavedGame(rec) {
   state.game = game;
   state.isGameOver = true;
   state.isReview = true;
+  state.apiGameId = rec.api_game_id || 'history-' + rec.id;
   state.resultText = rec.summary || '';
   state.isThinking = false;
   state.chatDisplay = [];

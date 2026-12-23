@@ -1,8 +1,7 @@
 // Ничья по соглашению: кнопка «Ничья», предложения соперника и ответы на них.
 //
 // Кто решает:
-//  - персонаж — нейросеть в его образе (и отвечает на предложение, и сама
-//    решает, предложить ли ничью), с оценкой позиции от Stockfish;
+//  - персонаж — по оценке Stockfish и склонности к ничьим;
 //  - Stockfish — по оценке позиции: принимает, если не лучше (слабые уровни
 //    соглашаются и при небольшом перевесе), сам предлагает в мёртвой равной позиции;
 //  - игра вдвоём — второй игрок на том же экране;
@@ -25,7 +24,7 @@ const drawState = {
   deciding: false,    // соперник обдумывает предложение игрока — доска ждёт
   lastOffer: {},      // кто → полуход последнего предложения (для паузы между предложениями)
   lastCharacterCheck: -99,
-  declinedByPlayer: 0, // сколько раз игрок отказал персонажу — нейросеть это учитывает
+  declinedByPlayer: 0, // сколько раз игрок отказал персонажу — после отказов предлагаем реже
   gameStartedAt: null,
 };
 
@@ -192,7 +191,7 @@ async function stockfishWantsDraw() {
   return cp != null && Math.abs(cp) <= 15;
 }
 
-/* ---------- Персонаж: решает нейросеть ---------- */
+/* ---------- Персонаж: локальная оценка ---------- */
 function characterClockLine() {
   if (!clockEnabled()) return '';
   const mine = state.aiColor === 'w' ? state.timeWhite : state.timeBlack;
@@ -201,31 +200,14 @@ function characterClockLine() {
 }
 
 // kind: 'respond' — ответить на предложение игрока; 'offer' — решить, предлагать ли самому.
-// Возвращает { yes, message } или null, если нейросеть недоступна.
-async function askCharacterAboutDraw(kind, cp) {
-  const c = state.character;
-  const drawishness = Number.isFinite(c.drawishness) ? c.drawishness : 30;
-  const situation = `Оценка Stockfish для тебя: ${describeEvalForCharacter(cp)}. Идёт ${Math.floor(drawPlies() / 2) + 1}-й ход.${characterClockLine()} Твоя склонность к ничьим: ${drawishness} из 100.`;
-  const task = kind === 'respond'
-    ? `[Событие: собеседник нажал кнопку «Ничья» — это официальное предложение ничьей прямо сейчас. Твоё решение сразу закончит партию или продолжит её; не отправляй его ничего нажимать.]
-[Реши в своём характере, соглашаться ли. Позиция важна: при заметном перевесе обычно играют дальше, в равной или худшей позиции ничья разумна; характер может перевесить. Ответь строго JSON без разметки: {"accept": true или false, "message": "что ты говоришь собеседнику в ответ, 1–2 предложения"}]`
-    : `[Событие: сейчас ты можешь официально предложить собеседнику ничью — программа покажет ему твоё предложение с кнопками «Принять» и «Отклонить». Он уже отказывал тебе в ничьей ${drawState.declinedByPlayer} раз.]
-[Реши в своём характере, хочешь ли предложить ничью прямо сейчас. Предлагай, только если это разумно по позиции или очень в твоём характере; без причины не предлагай. Ответь строго JSON без разметки: {"offer": true или false, "message": "что ты скажешь собеседнику, предлагая ничью, 1–2 предложения (пусто, если не предлагаешь)"}]`;
-  const messages = [
-    { role: 'system', content: buildCharacterPersonaPrompt({ forDrawDecision: true }) },
-    ...trimHistory(state.chatApiHistory, 8),
-    { role: 'user', content: `[Фон: ${describeGameForCharacter()}]\n[${situation}]\n${task}` },
-  ];
-  try {
-    const raw = await provodChat(messages, { temperature: 0.8, kind: 'game', task: 'character' });
-    const parsed = JSON.parse(extractJson(raw));
-    const yes = kind === 'respond' ? parsed.accept === true || parsed.accept === 'true' : parsed.offer === true || parsed.offer === 'true';
-    const message = stripMarkdown(String(parsed.message || '')).replace(/^["«]+|["»]+$/g, '').trim();
-    return { yes, message };
-  } catch (error) {
-    console.error('Нейросеть не решила про ничью:', error);
-    return null;
+function askCharacterAboutDraw(kind, cp) {
+  const affinity = Math.max(0, Math.min(100, state.character.drawishness ?? 30));
+  if (kind === 'offer') {
+    // Позицию и вероятность уже проверили в maybeOpponentOffersDraw.
+    return { yes: Number.isFinite(cp) && Math.random() < 1 / (1 + drawState.declinedByPlayer), message: t('Может, ничья?') };
   }
+  const yes = Number.isFinite(cp) && cp <= affinity - 60;
+  return { yes, message: yes ? t('Ничья? Пожалуй, соглашусь.') : t('Нет, я ещё поиграю.') };
 }
 
 async function sayAsCharacter(message) {
@@ -270,20 +252,14 @@ async function offerDrawFromPlayer() {
     return;
   }
 
-  // Персонаж: решает нейросеть в его образе
+  // Персонаж: решение по оценке позиции
   const name = state.character ? state.character.name : t('Персонаж');
   startDrawDecision(t('{name} обдумывает предложение ничьей…', { name }));
   setCharacterTyping(true);
   const cp = await drawEvalFor(state.aiColor);
-  let decision = await askCharacterAboutDraw('respond', cp);
   if (startedAt !== state.gameStartedAt || state.isGameOver) return;
   setCharacterTyping(false);
-  if (!decision) {
-    // Нейросеть недоступна — решаем по позиции и склонности к ничьим
-    const drawish = (state.character.drawishness ?? 30) >= 60;
-    const yes = cp != null && cp < 50000 && (cp <= -50 || (Math.abs(cp) <= 30 && drawish));
-    decision = { yes, message: yes ? t('Ничья? Пожалуй, соглашусь.') : t('Нет, я ещё поиграю.') };
-  }
+  const decision = askCharacterAboutDraw('respond', cp);
   endDrawDecision();
   await sayAsCharacter(decision.message);
   if (startedAt !== state.gameStartedAt || state.isGameOver) return;
@@ -306,7 +282,7 @@ async function answerDrawOffer(accept) {
   if (state.mode === 'friend') { showToast(t('Ничья отклонена — игра продолжается')); return; }
   drawState.declinedByPlayer++;
   logSystemChat(t('Вы отклонили ничью.'));
-  if (state.mode === 'characters') characterReact('собеседник отклонил твоё предложение ничьей.', true);
+  if (state.mode === 'characters') await sayAsCharacter(uiLang === 'en' ? 'Then we play on.' : 'Тогда продолжаем.');
 }
 
 /* ---------- После каждого хода ---------- */
@@ -350,7 +326,7 @@ async function maybeOpponentOffersDraw() {
     return;
   }
 
-  // Персонаж: сначала дешёвая проверка позиции, потом решение нейросети
+  // Персонаж: оценка позиции и склонность к ничьим
   if (!state.character || ply - drawState.lastCharacterCheck < CHARACTER_DRAW_CHECK_EVERY) return;
   if (state.isAsking || state.characterTyping || state.autoReplyPending) return;
   const drawishness = (state.character.drawishness ?? 30) / 100;
@@ -363,7 +339,7 @@ async function maybeOpponentOffersDraw() {
   const dead = nonPawnPieces() <= 4 && Math.abs(cp) <= 80;              // мало фигур, всё ровно
   if (!equal && !worse && !dead) return;
   drawState.lastCharacterCheck = ply;
-  const decision = await askCharacterAboutDraw('offer', cp);
+  const decision = askCharacterAboutDraw('offer', cp);
   if (!decision || !decision.yes || !stillCurrent()) return;
   drawState.lastOffer.opponent = ply;
   drawState.offer = { from: 'opponent', ply };

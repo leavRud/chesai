@@ -38,6 +38,7 @@ function resetToModeSelection() {
   state.game = null;
   resetGameReview();
   state.gameStartedAt = null;
+  state.apiGameId = null;
   activeLocalGame = null;
   boardHasFocus = false;
   hideModal('resultModal');
@@ -49,6 +50,7 @@ function initGame(saved = null) {
   closePromotionPicker();
   state.game = new Chess();
   activeLocalGame = state.mode === 'online' ? null : claimLocalGame(saved);
+  state.apiGameId = activeLocalGame?.id || newLocalGameId();
   pieceLiftedAt = null;
   state.isGameOver = false;
   state.isReview = false; // true — открыта старая партия из «Моих партий»
@@ -63,7 +65,7 @@ function initGame(saved = null) {
   state.prevCharacterEval = null;
   state.lastMoveFlavor = null;
   state.lastAutoReplyTime = 0;
-  state.autoRepliesThisGame = 0;
+  state.autoRepliesThisGame = saved?.autoRepliesThisGame ?? 0;
   state.lastAutoReplies = [];
   state.autoReplyPending = false;
   state.pliesSinceCharacterSpoke = 0;
@@ -129,7 +131,7 @@ function initGame(saved = null) {
     logSystemChat(state.character.shift
       ? t('Вы играете против персонажа «{name}». Он ваш соперник за доской и не будет подсказывать вам ходы.', { name: state.character.name })
       : t('Вы играете против персонажа «{name}» (≈{elo} Elo). Он ваш соперник за доской и не будет подсказывать вам ходы.', { name: state.character.name, elo: state.character.elo }));
-    if (!saved) characterReact('партия только начинается. Поздоровайся с собеседником в своём образе.', true);
+    if (!saved) characterReact('партия только начинается. Поздоровайся с собеседником в своём образе.', true, 'greeting');
   } else if (state.mode === 'online') {
     $id('modeLabel').textContent = t('Партия с другом по ссылке · вы играете {color}', { color: playerColorName });
     $id('chatTitle').textContent = t('Диалог с нейросетью');
@@ -866,7 +868,9 @@ function showResultModal(text, outcome = 'draw', reason = 'over', winner = null,
   if (outcome === 'player_win') playSound('win');
   else if (outcome === 'character_win') playSound('lose');
   // Персонаж обдумывает партию, пока игрок смотрит на доску
-  const isCharacterGame = state.mode === 'characters' && state.character;
+  lastCharacterResult = null;
+  const isCharacterGame = state.mode === 'characters' && state.character
+    && (reason === 'mate' || state.game.history().length >= 20) && !gameQuotaExhausted();
   if (isCharacterGame) {
     renderCharacterResultLoading();
     generateCharacterEndSummary(text, outcome, reason);

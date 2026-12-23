@@ -610,16 +610,18 @@ const CHARACTER_REPLY_COOLDOWN_MS = 60000;
 const CHARACTER_QUIET_PLIES = 20;    // столько полуходов тишины, прежде чем персонаж может заговорить сам
 const CHARACTER_QUIET_CHANCE = 0.35; // чтобы реплики не звучали строго по расписанию
 const CHARACTER_CHECK_CHANCE = 0.25; // шахи бывают часто — отзывается не на каждый
-const CHARACTER_MAX_AUTO_REPLIES = 4; // самостоятельных реплик за партию (смена состояния — сверх)
+const CHARACTER_MAX_AUTO_REPLIES = 3; // включая приветствие и смену состояния
 
-async function characterReact(context, isAuto = false) {
+async function characterReact(context, isAuto = false, reason = 'auto_reply') {
   if (state.mode !== 'characters' || !state.character) return;
   const gameStartedAt = state.gameStartedAt;
   if (isAuto) {
+    if (state.isGameOver || state.autoReplyPending || state.autoRepliesThisGame >= CHARACTER_MAX_AUTO_REPLIES || gameQuotaExhausted()) return;
     // Отмечаем сразу, а не после ответа: иначе за время запроса уйдёт второй
     state.autoReplyPending = true;
     state.lastAutoReplyTime = Date.now();
     state.autoRepliesThisGame++;
+    saveLocalGame();
     state.pliesSinceCharacterSpoke = 0;
   }
   // Пока персонаж пишет сам, игрок ждёт: поле ввода заблокировано
@@ -631,7 +633,7 @@ async function characterReact(context, isAuto = false) {
       ...trimHistory(state.chatApiHistory, 10),
       { role: 'user', content: `[Фон: ${describeGameForCharacter()}]\n[Событие: ${context}]\n[Собеседник сейчас молчит. Скажи ему сам одну-две фразы о партии в своём образе, учитывая ваш разговор.]` },
     ];
-    const reply = await provodChat(messages, { temperature: 1.0, kind: 'game', task: 'character' });
+    const reply = await provodChat(messages, { temperature: 1.0, kind: 'game', task: 'character', reason });
     const clean = stripMarkdown(reply).replace(/^["«]+|["»]+$/g, '').trim();
     // Пока шёл запрос, игрок начал новую партию или партия закончилась —
     // реплика уже не к месту: после мата за персонажа говорит итоговое окно
@@ -651,8 +653,7 @@ async function characterReact(context, isAuto = false) {
     await appendChatMessage('character', clean, { typewriter: true });
   } catch (error) {
     console.error('Ошибка реплики персонажа:', error);
-    if (error.code === 'GAME_LIMIT_REACHED' && !state.gameLimitNotified && gameStartedAt === state.gameStartedAt) {
-      state.gameLimitNotified = true;
+    if (error.code === 'GAME_LIMIT_REACHED' && gameStartedAt === state.gameStartedAt) {
       logSystemChat(chatErrorMessage(error));
     }
   } finally {
@@ -680,7 +681,7 @@ function triggerCharacterEvents(move, isUserMove) {
   // паузу между репликами. Занят — скажет после следующего хода.
   if (state.characterShiftAnnounce && !state.autoReplyPending) {
     state.characterShiftAnnounce = false;
-    characterReact(`с тобой только что произошла перемена: ${characterStateNote(state.character)} Скажи об этом собеседнику в своём образе, коротко и без цифр рейтинга.`, true);
+    characterReact(`с тобой только что произошла перемена: ${characterStateNote(state.character)} Скажи об этом собеседнику в своём образе, коротко и без цифр рейтинга.`, true, 'mood_shift');
     return;
   }
   // Не чаще раза в CHARACTER_REPLY_COOLDOWN_MS
@@ -893,7 +894,7 @@ ${describeKeyMoments(moments) || '—'}
   const fallbackMood = outcome === 'character_win' ? 'calm' : (outcome === 'player_win' ? 'sad' : 'neutral');
   const clean = (v) => stripMarkdown(String(v || '')).replace(/^["«]+|["»]+$/g, '').trim();
   try {
-    const raw = await provodChat([{ role: 'user', content: prompt }], { temperature: 0.85, kind: 'game', task: 'character' });
+    const raw = await provodChat([{ role: 'user', content: prompt }], { temperature: 0.85, kind: 'game', task: 'character', reason: 'end_summary' });
     if (gameStartedAt !== state.gameStartedAt) return; // уже идёт новая партия
     const parsed = JSON.parse(extractJson(raw));
     const mood = String(parsed.mood || '').trim().toLowerCase();
