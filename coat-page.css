@@ -66,6 +66,7 @@ select { min-width:0; max-width:100%; }
 [data-reset] { padding-left:0; background:none; border:none; color:var(--muted); }
 [data-reset]:hover { color:var(--gold); }
 #saveInfo { display:block; margin-top:6px; }
+.chapter { --chapter-pad:40px; }
 .chapter,footer { border-top:1px solid var(--rule); padding:40px 0; }
 .sound-head p { margin-top:12px; max-width:52ch; }
 .sound-controls { display:grid; gap:10px; grid-template-columns:minmax(135px,1fr) max-content; }
@@ -99,6 +100,7 @@ footer a:first-child { margin-right:auto; color:#edc783; }
   .lead { font-size:16px; margin-top:12px; }
   .member-limits { font-size:14px; }
   .member-limits th,.member-limits td { padding-block:8px; }
+  .chapter { --chapter-pad:26px; }
   .chapter,footer { padding:26px 0; }
   h2 { font-size:27px; }
   article { grid-template-columns:1fr; gap:7px; padding:16px 0; }
@@ -119,4 +121,18 @@ footer a:first-child { margin-right:auto; color:#edc783; }
 #theater .replays { margin-top:14px; }
 @media (max-width:760px) {
   .about-looks { margin-top:16px; }
+}
+
+/* Акценты при первом просмотре разделов. */
+.sound-head, #features h2 { position:relative; }
+.section-glint {
+  position:absolute; inset:calc(-1px - var(--chapter-pad)) 0 auto; height:1px;
+  background:linear-gradient(to right,#b69256,#f3d9a6 78%,transparent);
+  opacity:0; transform-origin:left; pointer-events:none;
+}
+@media (prefers-reduced-motion:no-preference) {
+  #sampleBoard > :nth-child(22) img { z-index:1; }
+  #sampleBoard.knight-ready > :nth-child(22) img { transform:translate(100%,-200%); }
+  .coat-sets button { transition:filter .2s ease-out; }
+  .coat-sets button:hover { filter:brightness(1.09); }
 }

@@ -264,7 +264,61 @@ window.CoatPage = (() => {
     status.textContent=L('Остановлено','Stopped');
   };
   window.addEventListener('pagehide',closePlayer);
+  function setupMotion() {
+    if (still || !window.IntersectionObserver || !Element.prototype.animate) return;
+    const mode = new URLSearchParams(location.search).get('motion');
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const board = $id('sampleBoard');
+    const animated = new Set();
+    function animate(el, frames, duration) {
+      const effect = el.animate(frames, {duration, easing:'cubic-bezier(.22,.72,.24,1)'});
+      animated.add(effect);
+      effect.oncancel = effect.onfinish = () => animated.delete(effect);
+    }
+    function finish() {
+      observer.disconnect();
+      board.classList.remove('knight-ready');
+      animated.forEach(effect => effect.cancel());
+    }
+    const observer = new IntersectionObserver(entries => {
+      for (const {target, isIntersecting, intersectionRatio} of entries) {
+        if (!isIntersecting || intersectionRatio < .35) continue;
+        observer.unobserve(target);
+        if (reduced.matches) return finish();
+        if (target === board) {
+          board.classList.remove('knight-ready');
+          const knight = board.children[index('f6')]?.firstChild;
+          if (knight) animate(knight, [
+            {transform:'translate(100%, -200%)',offset:0},
+            {transform:'translate(100%, -200%)',offset:.2},
+            {transform:'translate(0,0)',offset:1}
+          ], 780);
+        } else if (mode === 'focus') {
+          animate(target, [{opacity:.62,transform:'translateY(9px)'},{opacity:1,transform:'none'}], 480);
+        } else {
+          const line = document.createElement('span');
+          line.className='section-glint';
+          line.setAttribute('aria-hidden','true');
+          target.prepend(line);
+          animate(line, [
+            {transform:'scaleX(0)',opacity:0},
+            {transform:'scaleX(.55)',opacity:.85,offset:.46},
+            {transform:'scaleX(1)',opacity:0}
+          ], 1050);
+        }
+      }
+    }, {threshold:.35, rootMargin:'0px 0px -70px 0px'});
+    if (mode !== 'lines' && mode !== 'focus') {
+      // В исходной позиции конь ещё на g8. Меняется только его изображение.
+      board.classList.add('knight-ready');
+      observer.observe(board);
+    }
+    const sections = mode === 'focus' ? '.sound-head, #features article' : '.sound-head, #features h2';
+    document.querySelectorAll(sections).forEach(el => observer.observe(el));
+    reduced.addEventListener('change', e => { if (e.matches) finish(); });
+  }
   appearance();
   sync();
+  setupMotion();
   return {sync};
 })();
