@@ -9,7 +9,7 @@ window.Coat = (function() {
     coat: t('Конь в пальто'),
     mine: language('Майн', 'Mine'),
   };
-  const names = Object.keys(sets);
+  const standalone = !!document.getElementById('coatPage');
   const suiteSounds = {space:'plus', paper:'alt', coat:'meme', mine:'mine'};
   const colors = {
     amber: ['#ffcc7b', '#87521c', language('Янтарь', 'Amber')],
@@ -23,16 +23,12 @@ window.Coat = (function() {
     alt: language('Мем alternative', 'Meme alternative'),
     mine: language('Майн', 'Mine'),
     mortal: 'Mortal chess',
-    wood: language('Мягкое дерево', 'Soft wood'),
-    felt: language('Фетр', 'Felt'),
-    glass: language('Стекло', 'Glass'),
-    pop: language('Пузырёк', 'Bubble'),
   };
   const path = (id, file) => `assests/coat/${id}/${file}`;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const root = document.documentElement;
   let userId = null, expiry = 0, version = 0, timer;
-  let applied = {}, draft = {};
+  let applied = {};
   const active = () => !!userId && Date.now() < expiry;
   const key = () => `chesai:coat:${userId}`;
   function validated(value) {
@@ -51,6 +47,7 @@ window.Coat = (function() {
     return path(applied.pieces, code + '.svg');
   }
   function redraw() {
+    if (standalone) return;
     const {board, frame, color} = applied;
     prepareSounds(applied.sound);
     root.toggleAttribute('data-coat-board', !!board);
@@ -74,7 +71,7 @@ window.Coat = (function() {
   }
 
   function store(value) {
-    if (!active() || userId !== getAccount()?.uid) return false;
+    if (!active() || (!standalone && userId !== getAccount()?.uid)) return false;
     const next = validated(value);
     try { localStorage.setItem(key(), JSON.stringify(next)); }
     catch { showToast(language('Нет доступа к памяти браузера', 'Browser storage unavailable')); return false; }
@@ -175,94 +172,22 @@ window.Coat = (function() {
     return true;
   }
 
-  const modal = dialog('coatPanel', t('Конь в пальто'));
-  const area = document.createElement('div');
-  modal.append(area);
-  const fields = {
-    board: [language('Доска','Board'), sets],
-    pieces: [language('Фигуры','Pieces'), sets],
-    frame: [language('Рамка','Frame'), sets],
-    color: [language('Цвет ника','Name color'), colors],
-    sound: [language('Звуки игры','Game sounds'), sounds],
-  };
-  function render() {
-    const acc = getAccount();
-    const available = active() && userId === acc?.uid;
-    const status = available ? language('Выбор сохранится в этом браузере.', 'Saved in this browser.')
-      : language('Примерка бесплатна. Применение в партии откроется с подпиской.', 'Preview for free. Applying styles requires a subscription.');
-    let squares = '';
-    for (const code of 'r.bqk..rpppp.ppp..n..n....b.p.....B.P.....N..N..PPPP.PPPR.BQK..R') {
-      if (code === '.') { squares += '<span></span>'; continue; }
-      const piece = (code === code.toUpperCase() ? 'w' : 'b') + code.toUpperCase();
-      const src = draft.pieces ? path(draft.pieces, piece + '.svg') : buildPieceSvg(piece);
-      squares += `<img src="${src}" alt="">`;
+  // В партии оставляем короткие эффекты. В проигрывателе даём дослушать исходники.
+  function recording(pack, kind) {
+    if (!Object.hasOwn(packs,pack)) return 'assests/' + (['move','capture'].includes(kind) ? 'step' : kind) + '.mp3';
+    if (pack === 'mortal' && kind === 'lose') kind = 'win';
+    if (pack === 'mine' && ['check','lose'].includes(kind)) return path('mine',kind+'.mp3');
+    if (pack === 'plus' && ['move','capture'].includes(kind)) {
+      return path('sounds/plus',kind + (kind === 'move' ? '.wav' : '.mp3'));
     }
-    const board = draft.board ? `style="background-image:url('${path(draft.board, 'board.webp')}')"` : '';
-    const options = Object.entries(fields).map(([field,[title,values]]) => {
-      const items = Object.entries(values).map(([id,label]) =>
-        `<option value="${id}" ${id === draft[field] ? 'selected' : ''}>${Array.isArray(label) ? label[2] : label}</option>`).join('');
-      return `<label>${title}<select data-option="${field}"><option value="">${language('Обычный стиль','Standard')}</option>${items}</select></label>`;
-    }).join('');
-    area.innerHTML = `<div class="coat-layout"><div><div class="coat-preview" ${board}>${squares}</div>
-      <div class="coat-person"><span class="coat-face"></span><strong>${escapeHtml(acc?.name || t('Игрок'))}</strong></div></div>
-      <div class="coat-form"><div class="coat-sets">${names.map(id => `<button type="button" data-suite="${id}" title="${sets[id]}"
-        aria-label="${sets[id]}" aria-pressed="${['board','pieces','frame'].every(k => draft[k] === id)}"
-        style="background-image:url('${path(id,'board.webp')}')"><img src="${path(id,'wN.svg')}" alt=""></button>`).join('')}</div>
-      ${options}<small>${status}</small>
-      <div class="coat-actions"><button type="button" class="btn btn-ghost" data-reset>${language('Стандарт','Reset')}</button>
-      <button type="button" class="btn btn-ghost" data-member>${language('Подписка','Subscription')}</button>
-      ${available ? `<button type="button" class="btn btn-accent" data-save>${language('Применить','Apply')}</button>` : ''}</div>
-      </div></div>
-      ${available ? `<details class="coat-month"><summary>${language('Итоги месяца','Monthly recap')}</summary><div></div></details>` : ''}`;
-    const face = area.querySelector('.coat-face');
-    paintAvatar(face, {avatar:acc?.avatar || '♞'});
-    if (draft.frame) {
-      const still = reduced.matches || state.settings.liteMode;
-      face.style.setProperty('--preview-frame', `url("${path(draft.frame, still ? 'still.svg' : 'frame.svg')}")`);
-    }
-    area.querySelector('strong').style.color = colors[draft.color]?.[0] || '';
-    const details = area.querySelector('details');
-    if (details) details.ontoggle = () => { if (details.open) monthly(details.querySelector('div')); };
+    return path('sounds/full/' + pack,kind + '.mp3');
   }
-  area.addEventListener('change', e => {
-    const field = e.target.dataset.option;
-    if (!Object.hasOwn(fields, field)) return;
-    draft[field] = e.target.value;
-    if (field === 'sound' && isSoundKindEnabled('move')) {
-      if (!playMove(clamp(state.settings.volume/100, 0, 1), draft.sound)) {
-        const sample = getSoundTemplate(soundKey('move', draft.sound))?.cloneNode(true);
-        if (sample) {
-          sample.volume = clamp(state.settings.volume/100, 0, 1);
-          sample.play().catch(() => {});
-        }
-      }
-    }
-    render();
-    area.querySelector(`[data-option="${field}"]`).focus({preventScroll:true});
-  });
-  area.addEventListener('click', e => {
-    const btn = e.target.closest('button');
-    if (!btn) return;
-    const id = btn.dataset.suite;
-    if (btn.hasAttribute('data-member')) { modal.close(); window.Membership.open(); return; }
-    if (Object.hasOwn(sets, id)) Object.assign(draft, {board:id, pieces:id, frame:id, sound:suiteSounds[id]});
-    else if (btn.hasAttribute('data-reset')) draft = validated({});
-    else if (btn.hasAttribute('data-save')) {
-      if (store(draft)) modal.close();
-      return;
-    } else return;
-    render();
-    area.querySelector(id ? `[data-suite="${id}"]` : '[data-reset]').focus({preventScroll:true});
-  });
-  document.querySelectorAll('[data-coat-open]').forEach(btn => btn.addEventListener('click', () => {
-    draft = active() ? {...applied} : validated({board:'space',pieces:'space',frame:'space',sound:suiteSounds.space});
-    render();
-    modal.showModal();
-  }));
+  document.querySelectorAll('[data-coat-open]').forEach(btn =>
+    btn.addEventListener('click', () => window.Membership.open('#looks')));
 
   async function monthly(box) {
     const uid = userId;
-    if (!active() || uid !== getAccount()?.uid) return;
+    if (!active() || (!standalone && uid !== getAccount()?.uid)) return;
     const now = new Date();
     const first = offset => new Date(now.getFullYear(), now.getMonth() + offset, 1);
     const controls = document.createElement('div');
@@ -308,7 +233,6 @@ window.Coat = (function() {
   function applyAccess(uid, until) {
     const previous = active();
     clearTimeout(timer);
-    const changed = uid !== userId;
     userId = uid;
     expiry = until;
     applied = active() ? read() : validated({});
@@ -317,11 +241,6 @@ window.Coat = (function() {
       if (!active() && userId) check(userId, ++version);
     }, Math.min(2147483647, Math.max(1,expiry-Date.now())));
     redraw();
-    if (modal.open) {
-      if (changed) modal.close();
-      else if (!active()) { draft = validated({}); render(); }
-      else if (!area.querySelector('[data-save]')) render();
-    }
     window.CoatCharacters?.refresh();
     window.Membership?.sync();
     if (!previous && active()) {
@@ -348,10 +267,17 @@ window.Coat = (function() {
     if (!uid || uid !== userId) applyAccess(null,0);
     if (uid) setTimeout(() => check(uid,token),0);
   });
+  window.addEventListener('storage', e => {
+    if (!standalone && active() && e.key === key()) {
+      applied = read();
+      redraw();
+    }
+  });
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && userId) check(userId,++version);
   });
   return {
+    sets, suiteSounds, colors, sounds, path, read, validated, store, monthly, recording,
     active, owner: () => userId, dialog, language, piece, playMove, soundKey,
     until: () => expiry, refresh: () => userId && check(userId,++version),
     hasFrame: () => active() && !!applied.frame,

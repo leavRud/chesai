@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Конь в пальто — подписка Chesai</title>
+  <meta name="description" content="Примерь доски, фигуры и рамки, послушай партии и сравни лимиты Chesai. Подписка «Конь в пальто» на месяц за 199 ₽.">
+  <link rel="icon" href="favicon.ico">
+  <link rel="stylesheet" href="assests/fonts/fonts.css">
+  <link rel="stylesheet" href="coat.css">
+  <link rel="stylesheet" href="coat-page.css">
+  <script src="js/i18n-en.js?v=20261206-release"></script>
+  <script src="js/i18n.js"></script>
+</head>
+<body id="coatPage">
+  <header class="mast">
+    <a class="brand" href="./">chesai</a>
+    <nav>
+      <a href="#looks" data-en="Try styles">Примерочная</a>
+      <a href="#sounds" data-en="Sounds">Звуки</a>
+      <a href="#features" data-en="Benefits">Возможности</a>
+    </nav>
+    <a href="./" data-en="← Back to game">← К игре</a>
+  </header>
+  <main>
+    <div class="intro">
+      <section id="plan">
+        <h1 data-en="Knight in a coat">Конь в пальто</h1>
+        <p class="lead" data-en="Triple your daily AI limits. Give your opponents a memory and choose how your games look and sound.">В три раза больше запросов к ИИ. Соперники запоминают ваши встречи, а ты выбираешь, как выглядит и звучит партия.</p>
+        <div id="view-membership"></div>
+        <div id="limits"></div>
+        <p class="about-looks" data-en="Combine four boards, four piece sets, animated frames, name colors and five sound packs. Try them all before you subscribe.">Собери свой набор из четырёх досок, четырёх комплектов фигур, анимированных рамок, цветов ника и пяти озвучек. Всё можно попробовать до оплаты.</p>
+        <a class="listen-link" href="#sounds" data-en="Choose a sound pack ↓">Выбрать озвучку ↓</a>
+      </section>
+      <section id="looks">
+        <div class="look-title"><h2 data-en="Try styles">Примерочная</h2><span id="lookName"></span></div>
+        <div id="coatPanel">
+          <div class="coat-preview" id="sampleBoard" aria-hidden="true"></div>
+          <div class="coat-sets"></div>
+          <div class="coat-person">
+            <span class="coat-face"></span><strong id="nickname"></strong>
+            <button id="mix" aria-expanded="false" aria-controls="choices" data-en="Customize">Настроить</button>
+          </div>
+          <div id="choices" class="coat-form" hidden></div>
+          <div class="coat-actions"><button data-reset data-en="Reset to standard">Вернуть стандартное оформление</button>
+            <button class="btn-accent" data-save hidden data-en="Apply in game">Применить в игре</button>
+          </div>
+          <small id="saveInfo" role="status"></small>
+        </div>
+      </section>
+    </div>
+    <section id="sounds" class="chapter">
+      <div class="sound-head">
+        <div><h2 data-en="Game sounds">Звуки партии</h2>
+          <p data-en="Two short games from White’s side. Just listen or switch boards.">Два фрагмента партий за белых. Ходы идут сами, можно переключаться между досками.</p>
+        </div>
+        <div class="sound-controls">
+          <select data-option="sound" aria-label="Звуки игры" id="soundPack"></select>
+          <button id="listen" aria-controls="theater" aria-expanded="false" data-en="Listen to sounds">Прослушать звуки</button>
+        </div>
+      </div>
+      <div id="theater" hidden>
+        <label class="volume"><span data-en="Preview volume">Громкость примера</span><input id="volume" type="range" min="0" max="100"></label>
+        <div class="replays">
+          <button data-result="win" aria-pressed="true"><span data-en="Victory">Победа</span><span class="coat-preview" aria-hidden="true"></span><small></small></button>
+          <button data-result="lose" aria-pressed="false"><span data-en="Defeat">Поражение</span><span class="coat-preview" aria-hidden="true"></span><small></small></button>
+        </div>
+        <div class="transport"><button id="replay"></button><span id="playStatus" role="status"></span></div>
+      </div>
+    </section>
+    <section id="features" class="chapter">
+      <h2 data-en="What else is included">Что ещё входит в подписку</h2>
+      <article><h3 data-en="Opponent memory">Память персонажей</h3>
+        <p data-en="Your opponent can bring up the score, the result of your last game and its length. Play again against the same character to give them a chance to ask for a rematch.">Соперник помнит счёт ваших встреч, результат и длину последней партии. При следующей встрече он может вспомнить, как ты обыграл его за 12 ходов, и попросить реванш.</p>
+      </article>
+      <article><h3 data-en="Edit your characters">Редактор персонажей</h3>
+        <p data-en="Create a character from your description and edit the generated profile. Change their name, personality, voice or playing style. Preset and shared characters stay as they are.">Создай героя по своему описанию и открой его карточку. В профиле, который составил ИИ, можно изменить имя, характер, манеру речи и стиль игры. Готовых и чужих персонажей редактировать нельзя.</p>
+      </article>
+      <article><h3 data-en="Monthly recap">Итоги месяца</h3>
+        <div><p data-en="Compare this month and last month by wins, draws, losses, days played and minutes at the board. We use account history and exclude pass-and-play games.">Сравни текущий и прошлый месяц по победам, ничьим, поражениям, игровым дням и времени за доской. Учитываем историю аккаунта без партий вдвоём на одном устройстве.</p>
+          <details class="coat-month" hidden><summary data-en="See my recap">Посмотреть мои итоги</summary><div></div></details>
+        </div>
+      </article>
+      <article><h3 data-en="Where is it saved?">Где всё хранится</h3>
+        <p data-en="Your subscription is linked to your account. Styles, edited characters and opponent memory stay in this browser. Clearing site data can erase them. When access ends, standard settings and free limits apply.">Подписка привязана к аккаунту. Оформление, личные карточки и память соперников хранятся в этом браузере. Если очистить данные сайта, они могут пропасть. Когда подписка закончится, вернутся обычное оформление и бесплатные лимиты.</p>
+      </article>
+    </section>
+  </main>
+  <footer><a href="#plan" data-en="↑ Subscription">↑ К подписке</a><a href="oferta.html" data-en="Terms">Оферта</a><a href="privacy.html" data-en="Privacy">Конфиденциальность</a><a href="contacts.html" data-en="Payment support">Помощь с оплатой</a></footer>
+  <script src="vendor/chess-0.10.3.min.js"></script>
+  <script src="vendor/supabase-js-2.118.0.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/account.js"></script>
+  <script src="js/profile-frames.js"></script>
+  <script src="js/coat.js?v=coat-page1"></script>
+  <script src="js/coat-page.js"></script>
+  <script src="js/membership.js?v=coat-page1"></script>
+</body>
+</html>
