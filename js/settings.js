@@ -130,7 +130,7 @@ function applyBoardStyle(name) {
   document.documentElement.setAttribute('data-board-style', name);
   localStorage.setItem('chessBoardStyle', name);
   state.settings.boardStyle = name;
-  document.querySelectorAll('#boardStyleRow .board-style-btn').forEach(el => {
+  document.querySelectorAll('#boardStyleRow [data-board-style]').forEach(el => {
     el.classList.toggle('is-active', el.dataset.boardStyle === name);
   });
   // У контрастной доски свои, более резкие фигуры (pieceThemeFn) — перерисовываем
@@ -214,8 +214,12 @@ function initSettingsPanel() {
 
   // Оформление доски
   applyBoardStyle(state.settings.boardStyle);
-  document.querySelectorAll('#boardStyleRow .board-style-btn').forEach(el => {
-    el.addEventListener('click', () => { applyBoardStyle(el.dataset.boardStyle); playSound('ui'); });
+  document.querySelectorAll('#boardStyleRow [data-board-style]').forEach(el => {
+    el.addEventListener('click', () => {
+      applyBoardStyle(el.dataset.boardStyle);
+      window.Coat?.useStandardBoard();
+      playSound('ui');
+    });
   });
 
   // Режим анализа (заблокирован во время партии — см. syncAnalysisModeLock)

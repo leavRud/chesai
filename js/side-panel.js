@@ -11,13 +11,14 @@
    элемент стека. Экран, соответствующий текущему верхнему элементу стека,
    получает класс .is-active; все остальные .side-view скрыты (display:none).
    ========================================================================= */
-const SIDE_VIEWS = ['menu', 'profile', 'profile-edit', 'settings', 'games', 'achievements', 'stats', 'about', 'faq'];
+const SIDE_VIEWS = ['menu', 'profile', 'profile-edit', 'settings', 'membership', 'games', 'achievements', 'stats', 'about', 'faq'];
 const SIDE_VIEW_TITLES = {
   menu: '',
   games: t('Мои партии'),
   profile: t('Профиль'),
   'profile-edit': t('Редактирование'),
   settings: t('Настройки'),
+  membership: t('Конь в пальто'),
   achievements: t('Достижения'),
   stats: t('Статистика'),
   about: t('О приложении'),
@@ -166,6 +167,7 @@ function confirmLeaveProfileEdit() {
 }
 
 function navigateBack() {
+  if (getCurrentView()==='membership' && window.Membership?.back()) return;
   if (!confirmLeaveProfileEdit()) return;
   if (navigationState.stack.length > 1) {
     navigationState.stack.pop();

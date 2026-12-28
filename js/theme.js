@@ -77,6 +77,8 @@ function buildPieceSvg(piece, paletteName = 'soft') {
 }
 const PIECE_THEME_CACHE = {};
 function pieceThemeFn(piece) {
+  const custom = window.Coat?.piece(piece);
+  if (custom) return custom;
   const paletteName = document.documentElement.getAttribute('data-board-style') === 'contrast' ? 'strong' : 'soft';
   const key = `${paletteName}:${piece}`;
   if (!PIECE_THEME_CACHE[key]) PIECE_THEME_CACHE[key] = buildPieceSvg(piece, paletteName);

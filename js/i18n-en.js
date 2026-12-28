@@ -3,6 +3,7 @@
 'use strict';
 
 const I18N_EN = {
+  'Конь в пальто': 'Knight in a Coat',
   'Возможно, вы имели в виду «{name}»?': 'Did you mean “{name}”?',
   // ---- Страница и главный экран ----
   "Шахматы онлайн против нейросети и Stockfish — chesai": "Play chess online against AI and Stockfish — chesai",

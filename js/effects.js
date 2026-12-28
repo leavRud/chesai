@@ -77,10 +77,10 @@ function trimLeadingSilence(buffer) {
   return trimmed;
 }
 
-function preloadSounds() {
+function preloadSounds(files = SOUND_FILES) {
   if (!audioCtx) return;
   const decoded = {}; // один файл у нескольких событий декодируем один раз
-  Object.entries(SOUND_FILES).forEach(([kind, src]) => {
+  Object.entries(files).forEach(([kind, src]) => {
     decoded[src] = decoded[src] || fetch(src)
       .then(res => res.arrayBuffer())
       .then(data => audioCtx.decodeAudioData(data))
@@ -143,6 +143,9 @@ function playSound(kind, rate = 1) {
   if (kind === 'ach') kind = 'achievement';
   if (!isSoundKindEnabled(kind)) return;
   const volume = clamp(state.settings.volume / 100, 0, 1);
+  if (kind === 'move' && window.Coat?.playMove(volume)) return;
+  if (window.Coat) kind = window.Coat.soundKey(kind);
+  if (kind === null) return;
   if (soundBuffers[kind]) {
     playBufferedSound(soundBuffers[kind], volume, rate);
     return;

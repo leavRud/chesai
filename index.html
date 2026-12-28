@@ -229,6 +229,7 @@ function homeKnightSource(accent) {
 <link rel="stylesheet" href="assests/fonts/fonts.css" />
 
 <link rel="stylesheet" href="style.css?v=20261206-release" />
+<link rel="stylesheet" href="coat.css" />
 </head>
 <body>
 
@@ -504,6 +505,7 @@ function homeKnightSource(accent) {
 
       <!-- Готовые персонажи показываются только на вкладке «Создать своего персонажа» -->
       <div id="charDescTab" class="char-tab-panel hidden">
+        <div id="coatLibrary" hidden></div>
         <div class="char-section-title">Готовые персонажи</div>
         <div id="charPresets" class="char-presets"></div>
         <div class="char-section-title">Или опишите своего</div>
@@ -542,6 +544,7 @@ function homeKnightSource(accent) {
       <p id="charCardTone" class="char-card-tone"></p>
       <div class="share-link-row">
         <button id="charCardShareBtn" class="result-pgn-btn" type="button"><span data-icon="share"></span>Поделиться персонажем</button>
+        <button id="coatEdit" class="result-pgn-btn" type="button" hidden>Редактировать</button>
       </div>
 
       <div class="char-card-opponent-note">
@@ -902,6 +905,11 @@ function homeKnightSource(accent) {
         </div>
 
         <nav class="menu-nav">
+          <button type="button" class="menu-nav-item" data-membership>
+            <img class="menu-nav-icon" src="assests/coat/coat/wN.svg" alt="">
+            <span class="menu-nav-label">Конь в пальто</span>
+            <span class="menu-nav-arrow">›</span>
+          </button>
           <button type="button" class="menu-nav-item" data-menu-action="profile">
             <span class="menu-nav-icon" data-icon="user"></span>
             <span class="menu-nav-label">Профиль</span>
@@ -1092,8 +1100,17 @@ function homeKnightSource(accent) {
         </div>
       </div>
 
+      <div id="view-membership" class="side-view"></div>
       <!-- ===================== VIEW: НАСТРОЙКИ ===================== -->
       <div id="view-settings" class="side-view">
+        <div class="settings-group">
+          <div class="settings-group-title">Подписка</div>
+          <button type="button" class="menu-nav-item member-row" data-membership>
+            <img src="assests/coat/coat/wN.svg" width="38" height="38" alt="">
+            <span class="menu-nav-label">Конь в пальто<span class="settings-row-desc" id="memberHint">199 ₽ за месяц</span></span>
+            <span class="menu-nav-arrow" aria-hidden="true">›</span>
+          </button>
+        </div>
 
         <!-- Установка как приложения (js/pwa.js показывает, только когда это возможно) -->
         <div id="installAppRow" class="settings-group hidden">
@@ -1157,6 +1174,7 @@ function homeKnightSource(accent) {
               <button type="button" class="board-style-btn" data-board-style="classic">Классическое</button>
               <button type="button" class="board-style-btn" data-board-style="mono">Простое</button>
               <button type="button" class="board-style-btn" data-board-style="contrast">Контрастное</button>
+              <button type="button" class="board-style-btn" data-coat-open>Примерочная</button>
             </div>
           </div>
 
@@ -1640,9 +1658,12 @@ function homeKnightSource(accent) {
 <script src="js/settings.js?v=44b0adf"></script>
 <script src="js/profile-frames.js"></script>
 <script src="js/account.js?v=20261206-release"></script>
-<script src="js/side-panel.js?v=achievement-notifications"></script>
+<script src="js/side-panel.js?v=coat-month"></script>
 <script src="js/side-panel-views.js?v=20261206-release"></script>
 <script src="js/onboarding.js?v=20261206-release"></script>
+<script src="js/coat.js"></script>
+<script src="js/coat-characters.js"></script>
+<script src="js/membership.js"></script>
 <script src="js/main.js?v=44b0adf"></script>
 <script src="js/pwa.js"></script>
 

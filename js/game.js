@@ -609,7 +609,7 @@ function renderPlayerBars() {
     // У своей плашки — аватар и рамка профиля; цвет фигур подсказывает
     // маленький король в углу. Без своей картинки и рамки — король, как раньше.
     const avatarEl = bar.querySelector('.pb-avatar');
-    const showProfile = info.own && acc && (isImageAvatar(acc.avatar) || (acc.frame && acc.frame !== 'none' && isFrameUnlocked(acc.frame)));
+    const showProfile = info.own && acc && (window.Coat?.hasFrame() || isImageAvatar(acc.avatar) || (acc.frame && acc.frame !== 'none' && isFrameUnlocked(acc.frame)));
     avatarEl.classList.toggle('pb-avatar-profile', !!showProfile);
     if (showProfile) {
       paintAvatar(avatarEl, acc);
@@ -619,6 +619,7 @@ function renderPlayerBars() {
       delete avatarEl.dataset.king;
     }
     bar.querySelector('.pb-name-text').textContent = info.name;
+    bar.classList.toggle('coat-self', !!info.own);
     bar.querySelector('.pb-meta').textContent = info.meta;
     bar.querySelector('.pb-material').prepend($id(side === 'w' ? 'capturedWhite' : 'capturedBlack'));
     bar.appendChild($id(side === 'w' ? 'timerWhite' : 'timerBlack'));

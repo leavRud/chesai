@@ -123,6 +123,7 @@ function buildGameRecord({ reason, winner, summary }) {
 // рейтинг меняет база при вставке партии (см. applyRatedGameResult в account.js).
 async function saveFinishedGame(rec) {
   lastGameRecord = rec;
+  if (rec.mode === 'characters' && rec.moves) window.CoatCharacters?.remember(rec);
   return insertGameRecord(rec);
 }
 
@@ -246,6 +247,7 @@ function saveLocalGame() {
     version: 1, id, owner, tab: localGameTab, mode: state.mode, color: state.playerColor,
     aiLevel: state.aiLevel, skill: state.skillLevel,
     character: state.mode === 'characters' ? state.character : null,
+    coatId: state.mode === 'characters' ? window.CoatCharacters?.localId(state.character) : undefined,
     autoRepliesThisGame: state.autoRepliesThisGame,
     characterPhase: state.characterPhase, characterEloLog: state.characterEloLog,
     moves: moves.map(uciOf), elapsed: Date.now() - state.gameStartedAt,
@@ -295,6 +297,7 @@ $id('resumeGameBtn').addEventListener('click', () => {
   state.aiLevel = aiLevelById(draft.aiLevel).id;
   state.skillLevel = draft.skill ?? aiLevelSkill(aiLevelById(state.aiLevel));
   state.character = draft.character || null;
+  if (state.character) window.CoatCharacters?.resume(state.character, draft);
   hideHomeScreen();
   initGame(draft);
 });

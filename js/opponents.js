@@ -627,6 +627,7 @@ async function characterReact(context, isAuto = false, reason = 'auto_reply') {
   // Пока персонаж пишет сам, игрок ждёт: поле ввода заблокировано
   setCharacterTyping(true);
   try {
+    if (reason === 'greeting') context += globalThis.CoatCharacters?.memory(state.character) || '';
     // Последние реплики разговора — чтобы персонаж не забывал, о чём вы только что говорили.
     const messages = [
       { role: 'system', content: buildCharacterPersonaPrompt() },

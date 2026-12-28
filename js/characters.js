@@ -17,6 +17,7 @@ function openCharacterSetup({ keepTab = false } = {}) {
   hideModal('characterCardModal');
   $id('charSetupError').classList.add('hidden');
   renderPresetCharacters();
+  window.CoatCharacters?.renderLibrary();
   // Как раньше: открывается вкладка «Имя персонажа»
   setCharTab(keepTab ? charState.activeTab : 'name');
   showModal('characterSetupModal');
@@ -371,6 +372,7 @@ let charGenToken = 0;
 
 async function runCharacterGeneration(input, { fresh = false } = {}) {
   const token = ++charGenToken;
+  const owner = window.Coat?.owner();
   showModal('characterCardModal');
   $id('charCardError').classList.add('hidden');
   setCharCardLoading(true);
@@ -388,6 +390,7 @@ async function runCharacterGeneration(input, { fresh = false } = {}) {
     await loader.finish();
     if (token !== charGenToken) return;
     state.character = profile;
+    if (input.type === 'desc') window.CoatCharacters?.register(profile, owner);
     renderCharacterCard(profile);
     setCharCardLoading(false);
   } catch (error) {
@@ -658,6 +661,7 @@ function renderCharacterElo(profile) {
 }
 
 function renderCharacterCard(profile) {
+  window.CoatCharacters?.showEdit(profile);
   // Перегенерировать можно только созданного нейросетью: у персонажа по ссылке
   // исходного запроса нет, а готовый персонаж и так собран вручную
   $id('charCardRegenBtn').classList.toggle('hidden', !charState.lastInput);
