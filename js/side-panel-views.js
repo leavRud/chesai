@@ -257,14 +257,15 @@ function trackAccountCreated(session) {
   const key = `chess_goalAccount_${user.id}`;
   try {
     if (localStorage.getItem(key)) return;
+    if (!trackGoal('account_created', { method: user.app_metadata?.provider || 'email' })) return;
     localStorage.setItem(key, '1');
   } catch (e) { return; } // без хранилища цель задвоилась бы при каждой загрузке
-  trackGoal('account_created', { method: user.app_metadata?.provider || 'email' });
 }
 
 // Проверка текущей сессии Supabase при загрузке страницы + подписка на её изменения
 async function initSupabaseSession() {
   const { data: { session } } = await sb.auth.getSession();
+  if (typeof startAnalyticsAfterAuth === 'function') startAnalyticsAfterAuth();
   setLocalGameOwner(session?.user?.id || null);
   if (session) {
     trackAccountCreated(session);
@@ -274,6 +275,7 @@ async function initSupabaseSession() {
   }
   if (session && AUTH_RECOVERY_IN_URL) openResetPasswordForm();
   handleAuthLinkError();
+  if (typeof startAnalyticsAfterAuth === 'function') startAnalyticsAfterAuth();
   refreshChatQuota().then(() => { handlePaymentParams(); resumePendingBuy(); resumePendingSharedCharacter(); syncPushSubscription(); });
 
   sb.auth.onAuthStateChange(async (event, session) => {
