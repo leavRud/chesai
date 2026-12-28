@@ -23,7 +23,9 @@ small { font-size:13px; }
 section,#view-membership { scroll-margin-top:22px; }
 .mast,nav,footer,.look-title,.sound-head,.transport { display:flex; align-items:center; justify-content:space-between; gap:20px; }
 .mast,footer { padding:18px 0; font-size:14px; color:#d5cfc4; }
-.mast { border-bottom:1px solid var(--rule); }
+.mast { position:static; border-bottom:1px solid var(--rule); }
+.back-link { position:static; padding:8px 17px; border:1px solid var(--rule); border-radius:8px; font-weight:650; }
+.back-link:hover { border-color:#caa364; }
 .brand { font-size:29px; color:#edc783; }
 nav { gap:32px; }
 .intro { display:grid; grid-template-columns: minmax(0,1.15fr) minmax(320px, .9fr); gap:clamp(44px,9vw,120px); margin:46px 0; align-items:start; }

@@ -59,7 +59,7 @@ window.CoatPage = (() => {
   // Обе позиции показаны со стороны белых. Не затрагиваем историю или состояние игры.
   const demos = {
     win: ['e4 e5 Nf3 d6 Bc4 Bg4 Nc3 g6 Nxe5', 'Bxd1 Bxf7+ Ke7 Nd5#'],
-    lose: ['e4 e5 Nf3 Nc6 Bc4 Nd4 Nxe5 Qg5 Nxf7 Qxg2', 'Rf1 Qxe4+ Be2 Nf3#'],
+    lose: ['e4 e5 Nf3 Nc6 Bc4 Nd4 Nxe5 Qg5 Nxf7', 'Qxg2 Rf1 Qxe4+ Be2 Nf3#'],
   };
   function position(line) {
     const chess = new Chess();
@@ -128,8 +128,14 @@ window.CoatPage = (() => {
     $id('mix').setAttribute('aria-expanded',String(!controls.hidden));
     $id('mix').textContent=controls.hidden ? L('Настроить','Customize') : L('Свернуть','Collapse');
   };
-  function change(next) {
-    const restart = !theater.hidden && draft.sound!==next.sound;
+  function change(next, field) {
+    const restart = !theater.hidden && field==='sound' && draft.sound!==next.sound;
+    if (!theater.hidden && (!field || field==='board')) {
+      stop();
+      status.textContent='';
+      control.textContent=L('Прослушать','Play');
+      for (const id of Object.keys(demos)) scenes[id]={chess:position(demos[id][0])};
+    }
     draft=next;
     appearance();
     if (restart) play(selected);
@@ -140,7 +146,7 @@ window.CoatPage = (() => {
     if (id) change({...draftFor(id),color:draft.color});
   };
   document.querySelectorAll('[data-option]').forEach(el => {
-    el.onchange=() => change({...draft,[el.dataset.option]:el.value});
+    el.onchange=() => change({...draft,[el.dataset.option]:el.value},el.dataset.option);
   });
   document.querySelector('[data-reset]').onclick=()=>change(validated({}));
   save.onclick=()=>{
@@ -213,24 +219,31 @@ window.CoatPage = (() => {
         if (token!==run) return;
         scene.move=scene.chess.move(san);
         drawScenes();
-        const queue=[scene.move.captured?'capture':'move'];
-        if (scene.chess.in_checkmate()) queue.push(result);
-        else if (scene.chess.in_check()) queue.push('check');
-        for (const kind of queue) {
-          if (token!==run) return;
-          status.textContent=titles[kind]+' · '+scene.move.san;
-          source=audio.createBufferSource();
-          source.buffer=clips[kind];
-          gain=audio.createGain();
-          gain.gain.value=volume.valueAsNumber/100;
-          source.connect(gain).connect(audio.destination);
-          const ended=new Promise(resolve=>{source.onended=resolve;});
-          source.start();
-          await Promise.all([ended,wait(460)]);
-          if (token!==run) return;
-          source=null;
-          await wait(140);
+        const kind=scene.chess.in_checkmate() ? result : scene.chess.in_check() ? 'check' :
+          scene.move.captured ? 'capture' : 'move';
+        status.textContent=titles[kind]+' · '+scene.move.san;
+        source=audio.createBufferSource();
+        source.buffer=clips[kind];
+        gain=audio.createGain();
+        gain.gain.value=volume.valueAsNumber/100;
+        source.connect(gain).connect(audio.destination);
+        const ended=new Promise(resolve=>{source.onended=resolve;});
+        // У длинного эха в Стандарт+ первая секунда почти беззвучна.
+        const offset = draft.sound==='plus' && kind==='lose' ? 1.32 : 0;
+        const duration = Math.min(3.2,source.buffer.duration-offset);
+        if (source.buffer.duration-offset > duration) {
+          const fade=audio.createGain();
+          source.disconnect();
+          source.connect(fade).connect(gain);
+          const end=audio.currentTime+duration;
+          fade.gain.setValueAtTime(1,end-.4);
+          fade.gain.linearRampToValueAtTime(0,end);
         }
+        source.start(0,offset,duration);
+        await Promise.all([ended,wait(460)]);
+        if (token!==run) return;
+        source=null;
+        await wait(140);
       }
       if (token===run) stop();
     } catch {

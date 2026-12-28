@@ -6,7 +6,7 @@ window.Membership = (() => {
   const hint = document.getElementById('memberHint');
   const blocked = IS_VK || document.documentElement.hasAttribute('data-mobile-app');
   const standalone = !!document.getElementById('coatPage');
-  const price = L('199 ₽ за месяц','₽199 for one month');
+  const price = L('199 рублей за месяц','199 RUB for one month');
   const day = value => new Date(value).toLocaleDateString(uiLocale, {
     day:'numeric', month:'long', year:'numeric', timeZone:'Europe/Moscow'
   });
@@ -69,7 +69,7 @@ window.Membership = (() => {
       s?.failure ? L('Платёж не прошёл','Payment failed') :
       price;
     const lead = '<div class="member-lead"><strong>'+summary+'</strong><div class="settings-row-desc">'+
-      (s?.renew || monthly&&!active ? L('199 ₽ в месяц с автопродлением','₽199 monthly with renewal') :
+      (s?.renew || monthly&&!active ? L('199 рублей в месяц с автопродлением','199 RUB monthly with renewal') :
         active ? L('Без автопродления','No auto-renewal') : L('Разовая оплата без автопродления','One payment, no auto-renewal'))+'</div></div>';
     let actions = '', content = '';
     if (page==='stop' && canStop) {
@@ -79,17 +79,17 @@ window.Membership = (() => {
         (s.pending?L('Уже отправленный платёж может завершиться.','A payment already submitted may still complete.'):'')+'</p>';
       actions = button('cancel',L('Отключить автопродление','Turn off auto-renewal'),true)+button('back',L('Оставить как есть','Keep current settings'));
     } else if (page==='pay' && s?.enabled && !active && !blocked) {
-      const consent = monthly ? L('Разрешаю ЮKassa сохранить карту и списывать 199 ₽ каждый месяц до отключения автопродления. Принимаю ','I authorize YooKassa to save my card and charge ₽199 monthly until I turn off renewal. I accept the ') :
+      const consent = monthly ? L('Разрешаю ЮKassa сохранить карту и списывать 199 рублей каждый месяц до отключения автопродления. Принимаю ','I authorize YooKassa to save my card and charge 199 RUB monthly until I turn off renewal. I accept the ') :
         L('Принимаю условия ','I accept the ');
       content = '<h3>'+L('Оплата через ЮKassa','Pay via YooKassa')+'</h3>'+
-        '<div class="settings-row"><span>'+L('Доступ на месяц','One month')+'</span><strong>199 ₽</strong></div>'+
+        '<div class="settings-row"><span>'+L('Доступ на месяц','One month')+'</span><strong>'+L('199 рублей','199 RUB')+'</strong></div>'+
         '<p>'+(monthly ? L('Следующее списание при оплате сегодня — ','If paid today, the next charge is on ') :
           L('Если оплатить сегодня, подписка будет действовать до ','Pay today for access until '))+day(upcoming())+'</p><p>'+
         (monthly ? L('Затем каждый месяц в день оформления по Москве. Если такого числа нет, в последний день месяца. Отключить можно здесь в любой момент.','Then monthly on the same day or the last day of a shorter month, Moscow time. Cancel here at any time.') :
           L('Оплата разовая. Карту для продления не сохраняем. После окончания месяца можно купить следующий.','One payment, no saved card for renewal. Buy another month when this one ends.'))+'</p>'+
         '<label class="member-consent"><input type="checkbox" id="memberConsent"><span>'+consent+
         '<a href="oferta.html" target="_blank" rel="noopener">'+L(monthly?'оферту':'оферты','terms')+'</a>.</span></label>';
-      actions = button('pay',L('Оплатить 199 ₽','Pay ₽199'),true)+button('back',L('Назад','Back'));
+      actions = button('pay',L('Оплатить 199 рублей','Pay 199 RUB'),true)+button('back',L('Назад','Back'));
     } else {
       content = lead;
       if (signed && !s) actions = '<p>'+L('Не удалось проверить подписку.','Subscription status unavailable.')+'</p>'+button('check',L('Проверить ещё раз','Retry'));
@@ -100,7 +100,7 @@ window.Membership = (() => {
       else if (active) actions = button('try',L('Выбрать оформление','Choose a style'),true);
       else if (blocked) actions = '<p>'+L('Покупки в приложении недоступны.','Purchases are unavailable in the app.')+'</p>';
       else if (!signed) actions = button('login',L('Войти для оформления','Sign in to subscribe'),true);
-      else if (s.enabled) actions = button('checkout',L('Оформить за 199 ₽','Subscribe for ₽199'),true);
+      else if (s.enabled) actions = button('checkout',L('Оформить за 199 рублей','Subscribe for 199 RUB'),true);
       else actions = '<p>'+L('Оплата временно недоступна.','Payments are temporarily unavailable.')+'</p>';
       if (canStop) actions += button('stop',L('Отключить автопродление','Turn off auto-renewal'));
       if (s?.pending || (signed && !s)) actions += '<a href="contacts.html" target="_blank" rel="noopener">'+L('Помощь с оплатой','Payment support')+'</a>';

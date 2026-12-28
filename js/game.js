@@ -512,10 +512,8 @@ function onMoveMade(move, isUserMove = false) {
     const isAi = ((state.mode === 'ai' || state.mode === 'online') && move.color === state.aiColor);
     const flashColor = isAi ? 'red' : 'green';
     animateCapture(move.to, flashColor);
-    playSound('capture');
-  } else {
-    playSound('move');
   }
+  if (!state.game.in_check()) playSound(move.captured ? 'capture' : 'move');
   state.board.position(state.game.fen());
   $id('boardLastMove').textContent = t('Ход {move}. {from} → {to}', {
     move: Math.floor(state.fenHistory.length / 2), from: move.from, to: move.to,
