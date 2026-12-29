@@ -1,6 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" >
 <g fill="#19132f" stroke="#d4c3fd" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
 <path d="M32 46H68Q66 65 76 78H24Q34 65 32 46Z" /><path d="M28 46L22 38V16H34V26H44V16H56V26H66V16H78V38L72 46Z" />
-<path d="M29 47H71" fill="none" stroke="#d4c3fd" stroke-width="3.8"/><path d="M39 68Q50 73 62 62" fill="none" stroke="#ffb76d" stroke-width="3.5"/><path d="M24 78H76L82 86V89H18V86Z" />
+<path d="M29 47H71" fill="none" stroke="#d4c3fd" stroke-width="3.8"/><path d="M24 78H76L82 86V89H18V86Z" />
 </g>
-</svg>
+<defs><mask id="orbit" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="white"/><g fill="#000" stroke="#000" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M32 46H68Q66 65 76 78H24Q34 65 32 46Z" /><path d="M28 46L22 38V16H34V26H44V16H56V26H66V16H78V38L72 46Z" />
+<path d="M29 47H71" fill="none" stroke="#000" stroke-width="3.8"/><path d="M24 78H76L82 86V89H18V86Z" />
+</g><rect x="0" y="60" width="100" height="52" fill="white" transform="rotate(-6 50 60)"/></mask></defs><g mask="url(#orbit)"><g transform="rotate(-6 50 60)" fill="none"><ellipse cx="50" cy="60" rx="32" ry="9" stroke="#ad5623" stroke-width="5.5"/><ellipse cx="50" cy="60" rx="32" ry="9" stroke="#ffac49" stroke-width="4.7"/><ellipse cx="50" cy="60" rx="32" ry="9" stroke="#ffe297" stroke-width="1.35"/></g></g></svg>

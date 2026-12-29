@@ -8,7 +8,7 @@ function $id(id) { return document.getElementById(id); }
 const modalTriggers = new WeakMap();
 function modalTabStops(el) {
   return [...el.querySelectorAll('button:not(:disabled), a[href], input:not(:disabled), textarea:not(:disabled), select:not(:disabled), [tabindex="0"]')]
-    .filter(item => item.getClientRects().length);
+    .filter(item => item.tabIndex >= 0 && !item.closest('[inert]') && item.getClientRects().length);
 }
 function showModal(id) {
   const el = $id(id);
@@ -31,7 +31,7 @@ document.addEventListener('keydown', (event) => {
   if (!modal?.querySelector('[data-keyboard-modal]')) return;
   if (event.key === 'Escape') {
     event.preventDefault();
-    const cancel = modal.querySelector('#onlineCancelBtn');
+    const cancel = modal.querySelector('#onlineCancelBtn, #charCardBackBtn, #charSetupBackBtn');
     if (cancel?.getClientRects().length) cancel.click();
     else hideModal(modal.id);
   } else if (event.key === 'Tab') {

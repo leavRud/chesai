@@ -117,7 +117,7 @@ function initGame(saved = null) {
   updateBoardAccessibility();
   boardElement.querySelector('[tabindex="0"]')?.focus({ preventScroll: true });
 
-  $id('chatInput').placeholder = defaultChatPlaceholder();
+  refreshChatSuggestion();
   const playerColorName = state.playerColor === 'w' ? t('белыми') : t('чёрными');
   if (state.mode === 'ai') {
     $id('modeLabel').textContent = t('Против Stockfish · вы играете {color}', { color: playerColorName });
@@ -699,13 +699,15 @@ function updateStatus() {
     text = state.resultText || t('Партия окончена.');
   } else {
     text = game.turn() === 'w' ? t('Ход: белые.') : t('Ход: чёрные.');
-    if (state.mode === 'ai' && game.turn() === state.aiColor) text += ` ${t('Нейросеть думает…')}`;
+    if (state.mode === 'ai' && game.turn() === state.aiColor) text += ` ${t('Stockfish думает…')}`;
     else if (state.mode === 'online' && game.turn() === state.aiColor) text += ` ${t('Ход соперника…')}`;
     else if (state.mode === 'characters' && game.turn() === state.aiColor) {
       text += ` ${t('{name} думает…', { name: state.character ? state.character.name : t('Персонаж') })}`;
     }
   }
   const status = $id('statusText');
+  $id('thinkingIndicator').setAttribute('aria-label', state.mode === 'ai' ? t('Stockfish думает…') : t('Нейросеть думает'));
+  refreshChatSuggestion();
   if (status.textContent !== text) status.textContent = text;
   updateResignButtonLabel();
   updateTimerDisplay();
@@ -884,6 +886,7 @@ function showResultModal(text, outcome = 'draw', reason = 'over', winner = null,
 }
 
 function fillResultModal(text, outcome, reason, isCharacterGame) {
+  showFirstAchievementInResult();
   $id('resultTitle').textContent = resultTitleFor(reason, outcome);
   $id('resultText').textContent = text;
   renderResultStats(reason);
@@ -900,7 +903,7 @@ $id('resignBtn').addEventListener('click', () => {
   let text;
   let outcome = 'character_win';
   if (state.mode === 'ai') {
-    text = t('Вы сдались. Победила нейросеть.');
+    text = t('Вы сдались. Победил Stockfish.');
   } else if (state.mode === 'characters') {
     text = t('Вы сдались. Победил(а) {name}.', { name: state.character ? state.character.name : t('персонаж') });
   } else if (state.mode === 'online') {

@@ -188,8 +188,10 @@ function resetAutoHintTimer() {
   if (!state.settings.autoHint || !state.game || state.isGameOver) return;
   if (state.game.turn() !== state.playerColor) return;
   autoHintTimer = setTimeout(() => {
-    if (!state.isAsking) {
-      $id('chatInput').value = t('Дай короткую подсказку по текущей позиции.');
+    const input = $id('chatInput');
+    if (!state.isAsking && !state.isGameOver && !input.value && !input.disabled) {
+      input.value = t('Дай короткую подсказку по текущей позиции.');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
       handleAsk();
     }
   }, state.settings.autoHintDelay * 1000);

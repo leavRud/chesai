@@ -36,10 +36,12 @@ const IS_VK = (() => {
 // Ссылка, которую отправляем другу: внутри VK — в мини-приложение, на сайте — на сайт.
 function appLink(param, id) {
   if (IS_VK) return `${VK_APP_URL}#${param}=${id}`;
-  return `${location.origin}${location.pathname.replace(/index\.html$/, '')}?${param}=${id}`;
+  return `${appHomeLink()}?${param}=${id}`;
 }
 function appHomeLink() {
-  return IS_VK ? VK_APP_URL : `${location.origin}${location.pathname.replace(/index\.html$/, '')}`;
+  if (IS_VK) return VK_APP_URL;
+  if (document.documentElement.hasAttribute('data-mobile-app')) return 'https://chesai.ru/';
+  return `${location.origin}${location.pathname.replace(/index\.html$/, '')}`;
 }
 
 // VK Bridge нужен только внутри VK, на сайте его не грузим.

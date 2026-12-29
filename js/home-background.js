@@ -223,8 +223,9 @@ function advanceHomeEnemies() {
 
   const nextRow = enemy.row + 1;
 
-  if (nextRow >= rows + 1) {
-    enemy.el.remove();
+  if (nextRow >= rows) {
+    // Уходим с последней клетки без хода за пределы фона и без очков за взятие.
+    killHomeEnemy(enemy, false);
     figureState.enemies = enemies.filter(e => e !== enemy);
     if (figureState.lastMovedEnemy === enemy) {
       figureState.lastMovedEnemy = null;
@@ -304,7 +305,8 @@ function onHomeResize() {
   positionFigures();
   for (const enemy of figureState.enemies) {
     enemy.col = clamp(enemy.col, 0, cols - 1);
-    // row не ограничиваем, чтобы пешка могла уйти за границу
+    // Строка -1 нужна для появления пешки сверху.
+    enemy.row = Math.min(enemy.row, rows - 1);
     positionHomeEnemy(enemy);
   }
 }

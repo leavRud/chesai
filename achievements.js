@@ -270,7 +270,7 @@ const Achievements = (function () {
      --------------------------------------------------------------------- */
   const ACHIEVEMENTS = [
     // ===== Прогресс =====
-    { id: 'first_game', category: 'progress', icon: 'player-play', reward: 1, name: 'Первые шаги', desc: 'Сыграть первую партию.',
+    { id: 'first_game', category: 'progress', icon: 'player-play', reward: 1, name: 'Первые шаги', desc: 'Начать первую партию.',
       events: ['gameStart'], progress: s => ({ current: s.gamesPlayed, goal: 1 }),
       check: ({ stats }) => stats.gamesPlayed >= 1 },
     { id: 'return_10', category: 'progress', icon: 'refresh', reward: 2, name: 'Возвращение', desc: 'Сыграть 10 партий.',

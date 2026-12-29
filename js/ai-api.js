@@ -178,6 +178,7 @@ function selectBuyPack(packId) {
 
 // Покупка только после входа: вопросы зачисляются на аккаунт.
 async function openBuyModal(packId = buyPack) {
+  if (document.documentElement.hasAttribute('data-mobile-app')) return;
   // Правила VK не разрешают внешнюю оплату в мини-приложениях
   if (IS_VK) { showToast(t('Покупки внутри VK пока недоступны')); return; }
   if (!chatSignedIn) {
@@ -208,7 +209,7 @@ async function openBuyModal(packId = buyPack) {
 }
 
 async function startPayment() {
-  if (paymentCreating || !buyPack) return;
+  if (document.documentElement.hasAttribute('data-mobile-app') || paymentCreating || !buyPack) return;
   paymentCreating = true;
   if (paymentAttempt?.pack !== buyPack) paymentAttempt = { pack: buyPack, order: crypto.randomUUID() };
   const { pack, order } = paymentAttempt;
@@ -321,6 +322,7 @@ function resumePendingBuy() {
 async function refreshChatQuota() {
   const { data: { session } } = await sb.auth.getSession();
   chatSignedIn = !!session;
+  window.CharacterLibrary?.refresh();
   if (!chatSignedIn) { renderChatQuota(null); return; }
   const { data, error } = await sb.rpc('get_chat_quota');
   if (!error) renderChatQuota(data?.[0]);

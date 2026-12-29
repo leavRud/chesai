@@ -73,9 +73,9 @@ function homeTourSteps() {
       target: '.home-mode-select',
       title: t('Выберите, с кем играть'),
       list: [
-        [t('Против стокфиша'), t('шахматный движок, 12 уровней — от новичка до максимума.')],
-        [t('Против друга'), t('по ссылке на любом устройстве или вдвоём за одним экраном.')],
-        [t('Против персонажей'), t('придумайте кого угодно — нейросеть сыграет его характер и будет болтать в чате.')],
+        [t('Против Stockfish'), t('шахматный движок, 12 уровней — от новичка до максимума.')],
+        [t('С другом'), t('по ссылке на любом устройстве или вдвоём за одним экраном.')],
+        [t('С персонажем'), t('придумайте кого угодно — нейросеть сыграет его характер и будет болтать в чате.')],
       ],
     },
     {
@@ -382,8 +382,8 @@ function replayOnboarding() {
 
 /* ---- Первое достижение ----
    Самое первое достижение («Первые шаги») открывается в начале первой партии —
-   одновременно с туром партии. Поэтому подсказку не показываем сразу, а ждём
-   спокойного момента: нет тура, открытых окон и экрана загрузки. Считаем по
+   одновременно с туром партии. О награде рассказываем в итогах. Подсказка на
+   главной остаётся для наград, полученных вне партии. Считаем по
    числу полученных достижений, а не по отметке: тем, кто играл до появления
    подсказок, она не покажется. */
 const ACHV_HINT_RETRY_MS = 1500;
@@ -397,8 +397,26 @@ window.addEventListener('achievement-unlocked', (e) => {
   const summary = window.Achievements?.getSummary?.();
   if (!summary || summary.unlocked !== 1) { markTourSeen('achv'); return; }
   pendingFirstAchievement = e.detail;
-  queueAchievementHint(900); // тост «Новое достижение» успевает выехать
+  // На главной ещё можно получить достижение за игру с фоновыми фигурами.
+  if (homeScreenVisible()) queueAchievementHint(900);
 });
+
+function showFirstAchievementInResult() {
+  const note = $id('resultAchievement');
+  note.hidden = true;
+  if (!pendingFirstAchievement || tourSeen('achv')) return;
+  const def = pendingFirstAchievement;
+  pendingFirstAchievement = null;
+  clearTimeout(achvHintTimer);
+  const reward = t('За него — {n} {questions} нейросети.', {
+    n: def.reward, questions: plural(def.reward, 'бонусный вопрос', 'бонусных вопроса', 'бонусных вопросов'),
+  });
+  const account = chatSignedIn ? t('Все награды доступны в меню достижений.') :
+    t('Войдите, чтобы забрать награду.');
+  note.textContent = [t('Первое достижение: «{name}»', { name: def.name }) + '.', reward, account].join(' ');
+  note.hidden = false;
+  markTourSeen('achv');
+}
 
 function queueAchievementHint(delay = ACHV_HINT_RETRY_MS) {
   clearTimeout(achvHintTimer);
@@ -406,7 +424,7 @@ function queueAchievementHint(delay = ACHV_HINT_RETRY_MS) {
 }
 
 function showAchievementHintWhenCalm() {
-  if (!pendingFirstAchievement || tourSeen('achv')) return;
+  if (!pendingFirstAchievement || tourSeen('achv') || !homeScreenVisible()) return;
   const loading = typeof loadingScreenHidden !== 'undefined' && !loadingScreenHidden;
   if (tourActive || anyModalOpen() || loading) { queueAchievementHint(); return; }
   const menuBtn = homeScreenVisible() ? '#homeSettingsBtn' : '#appSettingsBtn';

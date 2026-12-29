@@ -11,8 +11,9 @@ const PUSH_ASK_PAUSE = 7 * 24 * 3600 * 1000;
 const STREAK_TOAST_KEY = 'chessStreakToastDay';
 
 function pushSupported() {
-  // Внутри VK браузерные push не нужны (и во фрейме ненадёжны)
-  return !IS_VK && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
+  // В приложениях используются отдельные настройки системных уведомлений.
+  return !IS_VK && !document.documentElement.hasAttribute('data-mobile-app')
+    && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
     && location.protocol !== 'file:';
 }
 

@@ -88,6 +88,7 @@ function countSharedCharacterPlay(id) {
 function showSharedCharacterCard(profile) {
   state.character = profile;
   charState.fromLink = true;
+  charState.fromHome = false;
   charState.lastInput = null;
   hideModal('characterSetupModal');
   $id('charCardError').classList.add('hidden');
@@ -106,14 +107,17 @@ async function openSharedCharacterFromUrl() {
   history.replaceState(history.state, '', location.pathname + (rest ? `?${rest}` : '') + location.hash);
   if (!SHARE_ID_RE.test(id)) { showToast(t('Ссылка на персонажа повреждена')); return; }
 
-  const loadingText = $id('characterCardLoading').querySelector('p');
-  const defaultLoadingText = loadingText.textContent;
+  const token = ++charGenToken;
+  charState.fromLink = true;
+  $id('charCardRegenBtn').classList.add('hidden');
+  const loadingText = $id('characterCardLoading');
   loadingText.textContent = t('Загружаем персонажа…');
   $id('charCardError').classList.add('hidden');
   setCharCardLoading(true);
   showModal('characterCardModal');
   const { data, error } = await sb.from('shared_characters').select('profile').eq('id', id).maybeSingle();
-  loadingText.textContent = defaultLoadingText;
+  if (token !== charGenToken) return;
+  loadingText.textContent = '';
   if (error || !data) {
     hideModal('characterCardModal');
     showToast(t('Персонаж по ссылке не найден'));

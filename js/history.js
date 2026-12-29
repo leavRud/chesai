@@ -9,6 +9,19 @@
    не удалась (нет сети), партия тоже ложится в браузер, чтобы не потеряться.
    ========================================================================= */
 const GAME_HISTORY_KEY = 'chessGameHistory';
+// Private clip export, only in a local development session.
+if (['localhost', '127.0.0.1', '[::1]'].includes(globalThis.location?.hostname)) {
+  document.addEventListener('keydown', event => {
+    if (!event.altKey || !event.shiftKey || event.code !== 'KeyS' || event.repeat || !state.game) return;
+    event.preventDefault();
+    const data = {
+      pgn: state.game.pgn(), side: state.playerColor,
+      name: state.mode === 'characters' ? state.character?.name : 'Stockfish',
+      messages: state.chatDisplay.filter(m => ['user', 'assistant', 'character'].includes(m.role))
+    };
+    downloadBlob(new Blob([JSON.stringify(data)], { type: 'application/json' }), 'chesai-scene.json');
+  });
+}
 const GAME_HISTORY_LOCAL_LIMIT = 30;
 const GAME_HISTORY_REMOTE_LIMIT = 100;
 const GAME_HISTORY_PAGE = 20;
@@ -180,6 +193,7 @@ function writeLocalGame(draft) {
 
 function setLocalGameOwner(owner) {
   localGameOwner = owner;
+  window.CharacterLibrary?.refresh();
   // Старые версии сохраняли PGN для начисления поражения. Теперь из него
   // можно продолжить игру. В старой записи остатки времени отсутствуют.
   if (owner) {
@@ -591,6 +605,7 @@ async function openSavedGame(rec) {
   $id('requestAnalysisBtn').textContent = t('Разобрать партию');
   // «Ещё раз» с персонажем возможен, только если сохранился его профиль
   $id('rematchBtn').classList.toggle('hidden', (rec.mode === 'characters' && !rec.character) || rec.mode === 'online');
+  $id('resultAchievement').hidden = true;
   showModal('resultModal');
   requestAnalysis();
 }

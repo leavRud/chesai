@@ -188,7 +188,7 @@ document.querySelectorAll('.mobile-tab').forEach(tab => {
 // Возвращает промис, который выполняется, когда текст допечатан до конца.
 function appendChatMessage(role, text, { typewriter = false } = {}) {
   removeCharacterTypingBubble();
-  state.chatDisplay.push({ role, text });
+  state.chatDisplay.push({ role, text, ply: state.game?.history().length || 0 });
   if ((role === 'assistant' || role === 'character') && document.querySelector('.layout').dataset.mobileTab !== 'chat') {
     document.querySelector('.mobile-tab[data-tab="chat"]').classList.add('has-unread');
   }
@@ -273,6 +273,53 @@ function defaultChatPlaceholder() {
   return t('Спросите о позиции, ходе, угрозах, совете…');
 }
 
+// Подсказка не является черновиком. Она меняется вместе с позицией, без запроса к ИИ.
+function suggestedQuestion(game, mode, finished, replies) {
+  if (!game || (mode === 'online' && !finished)) return '';
+  const moves = game.history({ verbose: true });
+  const last = moves.at(-1);
+  let questions;
+  if (mode === 'characters') {
+    questions = finished ? ['Какой ход тебе запомнился?', 'Сыграем ещё раз?']
+      : game.in_check() ? ['Как тебе этот шах?', 'Нервничаешь?']
+      : last?.captured ? ['Ты ожидал размена?', 'Как тебе эта позиция?']
+      : moves.length ? ['И что ты задумал?', 'Кто из нас сейчас сильнее?', 'У тебя есть план?']
+      : ['Какой у тебя стиль игры?', 'Какой дебют тебе нравится?'];
+  } else if (finished) {
+    questions = ['Где решился исход партии?', 'Что мне стоит потренировать?'];
+  } else if (game.in_check()) {
+    questions = ['Как лучше выйти из шаха?', 'Можно ли закрыться от шаха?'];
+  } else if (!last) {
+    questions = ['С чего лучше начать?', 'Как занять центр?'];
+  } else {
+    const why = t('Зачем был сыгран ход {move}?', { move: last.san });
+    const endgame = game.fen().split(' ')[0].replace(/[^a-z]/gi, '').length <= 12;
+    questions = [last.captured ? 'Стоит ли брать в ответ?' : why,
+      'Какие есть угрозы?', endgame ? 'Как сыграть в эндшпиле?' :
+      moves.length < 10 ? 'Какую фигуру развить?' : 'Какой план выбрать?'];
+  }
+  return t(questions[replies % questions.length]);
+}
+
+const composer = $id('chatInput');
+const completion = $id('chatComplete');
+let currentSuggestion = '';
+function refreshChatSuggestion() {
+  currentSuggestion = state.characterTyping || state.isAsking || composer.disabled || composer.value
+    ? '' : suggestedQuestion(state.game, state.mode, state.isGameOver, Math.floor(state.chatApiHistory.length / 2));
+  completion.hidden = !currentSuggestion;
+  $id('chatCompletionHelp').textContent = currentSuggestion ? t('Tab вставит вопрос. Enter отправит.') : '';
+  if (!state.characterTyping) composer.placeholder = currentSuggestion || defaultChatPlaceholder();
+}
+function acceptChatSuggestion() {
+  if (!currentSuggestion || composer.value || composer.disabled) return;
+  composer.value = currentSuggestion;
+  composer.focus();
+  composer.setSelectionRange(composer.value.length, composer.value.length);
+  composer.dispatchEvent(new Event('input', { bubbles: true }));
+}
+completion.addEventListener('click', acceptChatSuggestion);
+
 function setCharacterTyping(isTyping) {
   state.characterTyping = isTyping;
   const input = $id('chatInput');
@@ -283,6 +330,7 @@ function setCharacterTyping(isTyping) {
   $id('askBtn').disabled = isTyping || state.isAsking || input.value.trim().length === 0;
   if (isTyping) showChatTypingBubble('characterTypingBubble', state.character?.name);
   else removeCharacterTypingBubble();
+  refreshChatSuggestion();
 }
 
 function logSystemChat(text) {
@@ -291,6 +339,7 @@ function logSystemChat(text) {
 
 function setAskLoading(isLoading) {
   state.isAsking = isLoading;
+  refreshChatSuggestion();
   $id('askBtn').disabled = isLoading || state.characterTyping || $id('chatInput').value.trim().length === 0;
   $id('askBtn').textContent = isLoading ? t('Думаю…') : t('Спросить');
   if (isLoading) {
@@ -314,6 +363,7 @@ async function handleAsk() {
     return;
   }
   input.value = '';
+  input.dispatchEvent(new Event('input', { bubbles: true }));
   appendChatMessage('user', question);
   setAskLoading(true);
   setChatQuestionPending(true);
@@ -367,12 +417,19 @@ $id('askBtn').addEventListener('click', () => {
   handleAsk();
 });
 $id('chatInput').addEventListener('keydown', (e) => {
+  if (e.isComposing || e.defaultPrevented) return;
+  if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey && !composer.value && currentSuggestion) {
+    e.preventDefault();
+    acceptChatSuggestion();
+    return;
+  }
   if (e.key === 'Enter' && !e.shiftKey) {
     e.preventDefault();
     handleAsk();
   }
 });
 $id('chatInput').addEventListener('input', () => {
+  refreshChatSuggestion();
   const hasText = $id('chatInput').value.trim().length > 0;
   $id('askBtn').classList.toggle('btn-primary-active', hasText);
   $id('askBtn').disabled = !hasText || state.isAsking || state.characterTyping;

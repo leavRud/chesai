@@ -54,6 +54,7 @@ function renderSideView() {
 
   const backBtn = $id('menuBackBtn');
   if (backBtn) {
+    if ($id('menuOverlay').classList.contains('open')) backBtn.focus({ preventScroll: true });
     const isRoot = navigationState.stack.length <= 1;
     backBtn.innerHTML = isRoot ? MENU_CLOSE_ICON : MENU_BACK_ICON;
     backBtn.setAttribute('aria-label', isRoot ? t('Закрыть') : t('Назад'));
@@ -182,18 +183,27 @@ function resetNavigation() {
   renderSideView();
 }
 
+let menuTrigger = null;
 function openSidePanel() {
+  if (!$id('menuOverlay')?.classList.contains('open')) menuTrigger = document.activeElement;
   resetNavigation(); // панель всегда открывается с корневого экрана — Menu
   const overlay = $id('menuOverlay');
   if (!overlay) { console.error('menuOverlay не найден'); return; }
+  overlay.inert = false;
   overlay.classList.add('open');
+  $id('menuBackBtn').focus({ preventScroll: true });
   playSound('ui');
   refreshAccountProfile();
 }
 function closeSidePanel() {
   if (!confirmLeaveProfileEdit()) return;
   const overlay = $id('menuOverlay');
-  if (overlay) overlay.classList.remove('open');
+  if (overlay?.classList.contains('open')) {
+    overlay.classList.remove('open');
+    overlay.inert = true;
+    if (menuTrigger?.getClientRects().length) menuTrigger.focus({ preventScroll: true });
+    menuTrigger = null;
+  }
   // Стек намеренно не сбрасываем здесь — иначе смена view "мигала" бы прямо
   // во время анимации закрытия. Сброс происходит в openSidePanel() при
   // следующем открытии (см. resetNavigation()).

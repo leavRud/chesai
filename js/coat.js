@@ -24,7 +24,13 @@ window.Coat = (function() {
     mine: language('Майн', 'Mine'),
     mortal: 'Mortal chess',
   };
-  const path = (id, file) => `assests/coat/${id}/${file}`;
+  // Service worker сначала отдаёт изображение из кэша по полному URL.
+  const pieceVersions = {mine:2, space:2, paper:2};
+  function path(id, file) {
+    const url = `assests/coat/${id}/${file}`;
+    const version = pieceVersions[id];
+    return version && /^[wb][PRNBQK]\.svg$/.test(file) ? url + '?v=' + version : url;
+  }
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const root = document.documentElement;
   let userId = null, expiry = 0, version = 0, timer;

@@ -1425,7 +1425,7 @@ html:not([data-home-bg="snow"]) .loading-ring { display: none; }
 }
 
 .home-board-bg {
-  position: absolute;
+  position: fixed;
   inset: 0;
   z-index: 0;
   --cell: calc(100vh / 24);
@@ -1438,8 +1438,11 @@ html:not([data-home-bg="snow"]) .loading-ring { display: none; }
 }
 
 .home-knights-layer {
-  position: absolute;
+  position: fixed;
   inset: 0;
+  /* Глиф и тень крайних фигур могут быть выше клетки. Прокручивается только меню. */
+  overflow: hidden;
+  overflow: clip;
   z-index: 1;
   pointer-events: none;
 }
@@ -1487,7 +1490,7 @@ html:has(.home-oval:hover, .settings-panel:hover, .modal:hover) .home-screen {
 }
 
 .home-snow-layer {
-  position: absolute;
+  position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
@@ -4024,10 +4027,22 @@ html.dark .player-bar.is-turn .timer { color: #1a1408; }
     white-space: nowrap;
     max-width: 45vw;
   }
-  .app .layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: start; }
-  .app .board-card, .app .chat-card { padding: 6px; gap: 3px; }
-  .app .board-frame { padding: 3px; }
-  .app #board { width: min(100%, calc(100dvh - 140px)); min-width: 0; }
+  /* Слева доска остаётся в поле зрения при прокрутке чата справа. */
+  .app .layout {
+    grid-template-columns: min(46%, calc(100dvh - 58px)) minmax(0, 1fr);
+    gap: 4px 10px; align-items: start;
+  }
+  .app .board-card { display: contents; }
+  .app .board-card > :not(.board-frame), .app .chat-card { grid-column: 2; min-width: 0; }
+  .app .board-frame { grid-row: 1 / span 6; grid-column: 1; position: sticky; top: 4px; padding: 3px; }
+  .app #board { width: 100%; min-width: 0; }
+  .app .chat-card { padding: 6px; gap: 4px; }
+  .app .chat-input-row { display: grid; grid-template-columns: minmax(0,1fr); gap: 4px; }
+  .app .chat-composer #chatInput { min-height: 78px; }
+  .app .controls-row, .app .game-actions { gap: 4px; }
+  .app .controls-row .btn { padding-inline: 3px; font-size: 13px; }
+  #achvToastContainer { left: auto; right: 6px; top: 6px; max-width: 49vw; }
+  .achv-toast { min-width: 0; padding: 8px 10px; }
   .app .player-bar { min-height: 28px; padding: 0 4px; gap: 5px; }
   .app .pb-avatar { width: 24px; height: 24px; }
   .app .pb-meta { display: none; }
@@ -4562,7 +4577,7 @@ html.is-vk .chat-quota-buy { display: none !important; }
   transform: perspective(160px) rotateX(calc(var(--wheel-offset, 1) * -29deg))
     scale(calc(1 - .13 * var(--wheel-distance, 1)));
 }
-.ai-level-wheel [aria-selected="true"] span { opacity: 1; }
+.ai-level-wheel [aria-selected="true"] span { opacity: 1; --wheel-offset: 0; --wheel-distance: 0; }
 .ai-level-hint { margin: 8px 0 0; color: var(--text); opacity: .8; font-size: 12px; text-align: center; }
 .difficulty-modal .color-choice-btn { min-height: 44px; padding: 8px 6px; }
 .modal.wide.difficulty-modal .modal-actions { display: flex; flex-direction: row; justify-content: flex-end; gap: 8px; }
@@ -4832,3 +4847,223 @@ html.dark .tour-spot { box-shadow: 0 0 0 2px var(--accent), 0 0 0 9999px rgba(0,
 }
 .profile-streak-week .played { background: var(--accent); color: var(--bg-alt); }
 .profile-streak-week [aria-current="date"] { outline: 1px solid var(--accent); }
+
+/* Выбор партии и быстрый доступ к соперникам */
+.home-screen { overflow-y: auto; }
+.home-center { flex: 1 0 auto; padding-bottom: 24px; }
+.home-start { margin-inline: auto; text-align: center; display: grid; gap: 5px; }
+#homeModeHint { font-size: 14px; color: var(--text-muted); line-height: 1.35; }
+.home-play-text { min-height: 44px; }
+.home-favorites, .favorite-toggle, #dailyDismiss, #dailyOpen {
+  display: inline-flex; align-items: center; justify-content: center;
+  border: none; background: transparent; color: var(--text); cursor: pointer;
+  min-height: 44px; font: inherit;
+}
+.home-favorites {
+  margin-left: auto; margin-right: 14px; gap: 8px; padding: 0 12px;
+  font-size: 14px; font-weight: 600; border-radius: 22px;
+}
+.home-favorites [data-icon], .favorite-toggle [data-icon] { display: flex; }
+.home-favorites svg, .favorite-toggle svg, #dailyDismiss svg { width: 20px; height: 20px; }
+.home-favorites svg, .daily-icon, .favorite-toggle[aria-pressed=true] { color: var(--accent); }
+.favorite-toggle[aria-pressed=true] svg { fill: currentColor; }
+.favorite-toggle, #dailyDismiss { width: 44px; flex: none; border-radius: 50%; padding: 0; }
+.favorite-toggle { background: var(--bg-alt); }
+.daily-character:not([hidden]) {
+  position: relative; width: min(440px, 100%); margin-top: 28px;
+  background: var(--bg-alt); border-radius: 22px; box-shadow: var(--sd-md);
+}
+#dailyDismiss { position: absolute; top: 4px; right: 4px; color: var(--text-muted); }
+#dailyDismiss svg { stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+#dailyOpen {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px;
+  width: 100%; text-align: left; border-radius: inherit; padding: 16px 48px 16px 20px;
+}
+.daily-icon { display: grid; place-items: center; }
+.daily-icon svg { width: 34px; height: 34px; stroke-width: 1.6; }
+.daily-details { display: grid; gap: 4px; line-height: 1.35; }
+.daily-kicker { color: var(--text-muted); font-weight: 600; font-size: 13px; }
+#dailyName { font: 700 20px/1.2 var(--font-display); overflow-wrap: anywhere; }
+#dailyLine { font-size: 14px; color: var(--text-muted); }
+.daily-challenge { font-size: 14px; color: var(--accent); font-weight: 700; margin-top: 3px; }
+@media (hover:hover) {
+  .home-favorites:hover, .favorite-toggle:hover, #dailyDismiss:hover { background: var(--accent-soft); }
+  #dailyOpen:hover .daily-challenge { text-decoration: underline; }
+}
+.ai-shortcuts, .char-create-mode {
+  display: flex; align-items: stretch; gap: 4px; margin-block: 10px;
+}
+.ai-shortcuts button, .char-create-mode button {
+  min-height: 44px; border: 0; border-radius: 12px; color: var(--text-muted);
+  font: inherit; font-size: 14px; font-weight: 600; flex: 1; cursor: pointer;
+  padding: 6px; background: var(--bg-alt);
+}
+.ai-shortcuts [aria-pressed=true], .char-create-mode [aria-pressed=true] {
+  background: var(--accent-soft); color: var(--accent);
+}
+.modal-actions .btn, .color-choice-btn, .char-tab, .game-actions .btn, .mobile-tab,
+.settings-icon-btn, #askBtn { min-height: 44px; }
+.settings-icon-btn { min-width: 44px; }
+.modal-actions .btn { padding-block: 10px; }
+.char-tabs { gap: 3px; flex: none; margin-block: 10px; }
+.char-tab { padding-inline: 5px; font-size: 14px; }
+.character-modal .modal-sub { margin: 4px 0 12px; }
+.char-preset-desc {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  white-space: normal; font-size: 14px; overflow-wrap: anywhere;
+}
+.char-preset-name { white-space: normal; overflow-wrap: anywhere; }
+.char-preset-card { width: 100%; }
+.favorite-row { display: flex; align-items: center; gap: 6px; }
+.favorite-row .char-preset-card {
+  min-width: 0; grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'name elo' 'desc desc';
+}
+.char-presets { margin-bottom: 4px; }
+.character-setup-body { scrollbar-width: thin; }
+.char-card-head { align-items: start; }
+.result-achievement {
+  color: var(--text); background: var(--accent-soft); padding: 12px;
+  border-radius: 12px; line-height: 1.5; font-size: 14px;
+}
+
+/* Подсказка остаётся плейсхолдером до Tab или нажатия кнопки. */
+.chat-composer { flex: 1; min-width: 0; position: relative; }
+.chat-composer #chatInput { display: block; width: 100%; font: inherit; line-height: 1.4; }
+.chat-composer:has(#chatComplete:not([hidden])) #chatInput { padding-right: 60px; }
+#chatComplete:not([hidden]) {
+  position: absolute; top: 50%; right: 5px; transform: translateY(-50%);
+  display: grid; place-items: center; min-width: 44px; height: 44px;
+  background: transparent; border: none; color: var(--text); border-radius: 10px; cursor: pointer;
+}
+#chatComplete kbd { font: 600 12px/1.6 system-ui; padding: 3px 7px; background: var(--bg-alt); border-radius: 6px; }
+#chatComplete span { display: none; }
+#chatComplete:hover, #chatComplete:focus-visible { background: var(--accent-soft); }
+@media (pointer:coarse) {
+  #chatComplete kbd { display: none; }
+  #chatComplete span { display: inline; font-size: 13px; font-weight: 600; color: var(--accent); }
+  .chat-composer:has(#chatComplete:not([hidden])) #chatInput { padding-right: 86px; }
+}
+@media (max-width: 880px) {
+  .home-mode-btn { min-height: 44px; font-size: 14px; }
+  .home-mode-select { gap: 0; }
+  .home-start { width: 100%; gap: 2px; }
+  #homeModeHint { min-height: 2.7em; display: grid; place-items: center; text-wrap: balance; }
+  .home-center { padding: 8px 14px 18px; }
+  .home-topbar { padding: 10px 16px; }
+  .home-favorites { margin-right: 6px; }
+  .home-footer-links a { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; }
+  .home-footer-links { gap: 0 12px; }
+  .home-footer { padding: 0 10px max(6px, env(safe-area-inset-bottom)); }
+  .daily-character:not([hidden]) { margin-top: 20px; width: min(380px, 100%); }
+  #dailyOpen { padding: 14px 42px 14px 16px; gap: 12px; }
+  .daily-icon svg { width: 26px; height: 26px; }
+  .modal input:not([type=checkbox]):not([type=radio]), .modal textarea,
+  .chat-composer #chatInput, .settings-panel .menu-text-input { font-size: 16px; }
+  .modal .modal-sub, .char-card-desc, .char-card-style { font-size: 15px; }
+}
+@media (max-width: 640px) and (orientation: portrait) {
+  .app { padding: 6px 6px 28px; }
+  .app .topbar { flex-direction: row; gap: 6px; padding: 2px 6px; margin-bottom: 8px; }
+  .topbar .logo { font-size: 22px; }
+  .topbar-actions { min-width: 0; gap: 2px; }
+  .topbar .badge { padding: 4px; font-size: 12px; line-height: 1.3; }
+  .app .board-card { padding: 4px; gap: 6px; }
+  .app .board-frame { padding: 3px; }
+  .app .player-bar { min-height: 40px; padding: 0 4px; gap: 6px; }
+  .app .player-bar .timer { min-width: 62px; font-size: 15px; padding: 5px; }
+  .app .game-actions, .app .controls-row { gap: 4px; }
+  .app .controls-row .btn { padding: 6px 3px; font-size: 13px; }
+  .app .chat-card { padding: 10px; }
+}
+@media (max-width: 640px) {
+  .chat-input-row { gap: 6px; align-items: center; }
+  .chat-composer #chatInput { padding-left: 9px; }
+  .chat-input-row #askBtn { padding-inline: 10px; }
+  .modal-overlay { padding: 10px; }
+  .modal.wide { max-height: calc(100dvh - 20px); padding: 18px 14px; }
+  .modal.wide > .modal-actions:last-child { padding-bottom: 14px; }
+  #characterSetupModal .modal-actions { flex-direction: row; gap: 6px; }
+  #characterSetupModal .modal-actions .btn { width: auto; padding-inline: 12px; }
+  .char-preset-card, .favorite-row .char-preset-card {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: 'icon name' 'icon elo' 'icon desc'; gap: 3px 9px;
+    padding: 10px 4px;
+  }
+  .favorite-row .char-preset-card { grid-template-columns: 1fr; grid-template-areas: 'name' 'elo' 'desc'; }
+  .char-preset-elo { flex-direction: row; gap: 6px; font-size: 13px; }
+  .char-preset-elo > span:first-child { display: none; }
+  .char-preset-name { font-size: 16px; }
+  .char-preset-icon { align-self: start; }
+  .modal .char-tab { font-size: 13px; padding-inline: 3px; }
+  .ai-shortcuts button { font-size: 13px; padding-inline: 3px; }
+}
+@media (max-width: 440px) {
+  .home-oval { width: 100%; gap: 9px; padding: 16px; border-radius: 54px; }
+  .home-favorites { padding: 0 6px; font-size: 13px; gap: 5px; }
+  #dailyName { font-size: 18px; }
+  .chat-input-row { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .chat-input-row #askBtn { justify-self: stretch; }
+  .chat-composer #chatInput { min-height: 72px; }
+}
+@media (max-width: 880px) and (max-height: 735px) {
+  .home-oval { padding-block: 10px; gap: 4px; }
+  .home-knight-wrap { width: 76px; height: 76px; margin-bottom: -10px; }
+  .home-play-text { margin-top: 0; font-size: 30px; }
+  .home-center { padding-block: 2px 8px; }
+  .daily-character:not([hidden]) { margin-top: 12px; }
+  #dailyOpen { padding-block: 10px; }
+  .daily-details { gap: 2px; }
+}
+@media (max-height: 640px) {
+  .ai-level-wheel-frame { --wheel-row: 42px; }
+  .difficulty-modal .diff-section { margin: 10px 0; }
+  .modal .modal-sub { margin-bottom: 10px; }
+}
+/* В низком окне все поля и действия прокручиваются вместе. */
+@media (max-height: 500px) {
+  .modal-overlay { padding: 6px 10px; }
+  .modal.wide, #characterSetupModal .character-modal {
+    display: block; overflow-y: auto; max-height: calc(100dvh - 12px); padding: 12px 16px;
+  }
+  #characterSetupModal .character-setup-body { overflow: visible; }
+  .modal.wide .modal-actions, .modal.wide > .modal-actions:last-child {
+    position: static; flex-direction: row; flex-wrap: wrap; box-shadow: none;
+    gap: 6px; margin-top: 8px; padding: 8px 0 4px;
+  }
+  .modal.wide .modal-actions .btn { width: auto; padding-inline: 10px; }
+  .modal.wide .h2 { font-size: 21px; margin: 0; }
+  .char-tabs, .char-create-mode { margin: 5px 0; }
+  .char-card-actions { display: flex; }
+  .friend-modal .color-choice-row { flex-wrap: nowrap; gap: 5px; }
+  .friend-modal .color-choice-btn { padding: 6px; }
+  .modal.wide.difficulty-modal { display: grid; grid-template-columns: 1fr 1.65fr; column-gap: 12px; }
+  .difficulty-modal .h2, .difficulty-modal .modal-actions { grid-column: 1 / -1; }
+  .difficulty-modal .diff-section { margin: 4px 0; }
+  .difficulty-modal .ai-level-wheel-ui { margin-top: 0; }
+  .difficulty-modal .ai-level-hint { display: none; }
+  .difficulty-modal .color-choice-row { flex-direction: column; }
+  .ai-level-wheel-frame { --wheel-row: 34px; }
+  .ai-shortcuts { margin: 4px 0; }
+  .ai-level-hint { margin-top: 3px; }
+}
+@media (max-width: 480px) and (max-height: 500px) {
+  .modal.wide.difficulty-modal { display: block; }
+  .friend-modal .color-choice-row { flex-wrap: wrap; }
+}
+@media (min-width: 481px) and (max-width: 880px) and (max-height: 500px) {
+  .home-topbar { padding-block: 4px; }
+  .home-oval {
+    display: grid; grid-template-columns: 72px 1fr auto; width: 100%; max-width: 640px;
+    gap: 8px; padding: 6px 20px; border-radius: 68px;
+  }
+  .home-knight-wrap { margin: 0; }
+  .home-mode-select { flex-direction: column; }
+  .home-center { justify-content: flex-start; }
+  #dailyLine { font-size: 13px; line-height: 1.3; }
+  .daily-character:not([hidden]) { width: min(460px, 100%); }
+  #dailyOpen { padding-block: 8px; }
+  .daily-details { grid-template-columns: 1fr auto; }
+  #dailyName, #dailyLine { grid-column: 1 / -1; }
+  .daily-challenge { grid-area: 1 / 2; margin: 0; }
+}

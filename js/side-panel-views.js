@@ -29,8 +29,15 @@ function initMenuPanel() {
   if (backdrop) backdrop.addEventListener('click', closeSidePanel);
 
   document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape') return;
-    if ($id('menuOverlay')?.classList.contains('open')) navigateBack();
+    const panel = $id('menuOverlay');
+    if (!panel.classList.contains('open') || e.defaultPrevented || document.querySelector('dialog[open], .modal-overlay:not(.hidden)')) return;
+    if (e.key === 'Escape') navigateBack();
+    if (e.key !== 'Tab') return;
+    const stops = modalTabStops(panel);
+    if (!stops.includes(document.activeElement) || document.activeElement === (e.shiftKey ? stops[0] : stops.at(-1))) {
+      e.preventDefault();
+      (e.shiftKey ? stops.at(-1) : stops[0])?.focus();
+    }
   });
 
   document.querySelectorAll('.menu-nav-item[data-menu-action]').forEach(btn => {

@@ -7,7 +7,7 @@
 document.addEventListener('visibilitychange', onHomeVisibilityChange);
 document.addEventListener('DOMContentLoaded', () => {
   initStockfish();
-  updateModeIcon('ai');
+  updateModeIcon(homeSelectedMode);
   initSettingsPanel();
   initMenuPanel();
   initAuth();

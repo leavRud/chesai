@@ -76,7 +76,7 @@
       "image": "https://chesai.ru/assests/og-image.jpg",
       "isAccessibleForFree": true,
       "featureList": [
-        "Игра с компьютером (Stockfish, 3 уровня)",
+        "Игра с компьютером (Stockfish, 12 уровней)",
         "Игра с другом по ссылке",
         "Игра вдвоём на одном устройстве",
         "Персонажи под управлением нейросети",
@@ -106,34 +106,50 @@
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "Это бесплатно?",
+      "name": "Что в Chesai бесплатно?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Да. Игра с компьютером, игра с другом и разбор партии движком бесплатны и доступны без регистрации. После входа в аккаунт каждый день даётся 5 бесплатных вопросов ИИ-помощнику, дополнительные можно купить."
+        "text": "Можно играть со Stockfish и с другом, а после партии разбирать ходы с движком. После входа у вас есть 5 бесплатных вопросов ИИ в день. Лимит обновляется в полночь по Москве. За достижения можно получить дополнительные вопросы."
       }
     },
     {
       "@type": "Question",
-      "name": "Нужна ли регистрация?",
+      "name": "Зачем входить в аккаунт?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Чтобы играть против Stockfish или с другом — нет. Вход через Google или VK нужен для игры против персонажей, вопросов ИИ-помощнику и сохранения рейтинга Elo."
+        "text": "Войдите по почте, через Google или VK, чтобы играть с персонажами, создавать своих соперников, задавать вопросы ИИ и сохранять рейтинг. Просматривать карточки и добавлять персонажей в избранное можно и без входа."
       }
     },
     {
       "@type": "Question",
-      "name": "Насколько силён компьютер?",
+      "name": "Как выбрать силу Stockfish?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Соперник — Stockfish 18, один из сильнейших шахматных движков в мире. Уровней три: лёгкий (около 1400 Elo), средний (около 2150 Elo) и сложный (около 2900 Elo). Перед партией выберите уровень и цвет фигур."
+        "text": "Перед партией выберите «Новичок» (400), «Любитель» (1200) или «Опытный» (1800). В списке 12 уровней от 400 до полной силы Stockfish 18. Прокрутите его, чтобы подобрать другой уровень. Chesai запомнит ваш выбор после начала партии."
       }
     },
     {
       "@type": "Question",
-      "name": "Кто такие персонажи?",
+      "name": "Как играть с персонажем?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Соперники, которыми управляет нейросеть. У каждого свой характер и стиль игры: они комментируют партию и отвечают вам в чате. Можно выбрать готового персонажа или описать своего."
+        "text": "Выберите «С персонажем» и нажмите «Играть». Откройте готовую карточку или создайте соперника по имени или описанию. У каждого свой стиль игры. В чате персонаж комментирует партию, но ходы за вас не выбирает."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Когда меняется персонаж дня?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Каждый день в полночь по времени вашего устройства. В подборке чередуются готовые соперники и персонажи из каталога. Крестик скрывает карточку до завтра. Хотите сыграть позже? Откройте карточку и нажмите звезду."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Где найти избранных персонажей?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Нажмите звезду «Избранное» на главном экране. Откройте карточку, чтобы сыграть, или нажмите звезду ещё раз, чтобы убрать соперника из списка. Избранное хранится в этом браузере отдельно для гостя и каждого аккаунта."
       }
     },
     {
@@ -141,23 +157,39 @@
       "name": "Что умеет ИИ-помощник?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Объясняет ходы и позиции простым языком, отвечает на вопросы в чате рядом с доской и комментирует разбор партии."
+        "text": "Спросите, зачем соперник сделал последний ход, как выйти из шаха или что потренировать после партии. В игре с другом по ссылке помощник доступен только после окончания партии."
       }
     },
     {
       "@type": "Question",
-      "name": "Можно разобрать сыгранную партию?",
+      "name": "Как вставить вопрос из подсказки?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Да. После партии Stockfish проверяет каждый ход и отмечает ошибки, а ИИ-помощник объяснит любой ход подробнее."
+        "text": "В пустом поле чата появится вопрос по текущей позиции. Нажмите Tab на клавиатуре или «Вставить» на телефоне. Текст можно изменить. Вставка не расходует вопрос. Для отправки нажмите Enter или «Спросить»."
       }
     },
     {
       "@type": "Question",
-      "name": "Можно сыграть с другом?",
+      "name": "Как разобрать партию?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Да, двумя способами. По ссылке: в режиме «Против друга» нажмите «Создать ссылку» и отправьте её другу — он откроет её на телефоне или компьютере и сразу окажется за доской, регистрация не нужна. Или на одном устройстве: ходите по очереди."
+        "text": "В окне с результатом нажмите «Разобрать партию». Stockfish отметит неточности и ошибки. Выберите ход, чтобы посмотреть лучший вариант или попросить ИИ объяснить его."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Как сыграть с другом?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Выберите «С другом» и нажмите «Играть». Чтобы играть с разных устройств, нажмите «Создать ссылку» и отправьте её другу. Если вы рядом, выберите «На одном устройстве» и ходите по очереди."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Как сменить доску и фигуры?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Базовые доски доступны в настройках. Чтобы примерить тематические наборы, откройте «Конь в пальто» в меню. В примерочной нажмите «Настроить» и выберите доску, фигуры и рамку по отдельности. Примерка бесплатна. Для игры с этим оформлением нужна подписка."
       }
     },
     {
@@ -181,7 +213,7 @@
 </script>
 
 <!-- Язык интерфейса: словарь и t() нужны всем скриптам ниже -->
-<script src="js/i18n-en.js?v=20261206-release"></script>
+<script src="js/i18n-en.js?v=20261229-daily"></script>
 <script src="js/i18n.js"></script>
 
 <!-- Применяем тему ДО первой отрисовки -->
@@ -228,7 +260,7 @@ function homeKnightSource(accent) {
 <link rel="preload" href="assests/fonts/cormorant-garamond-600-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assests/fonts/fonts.css" />
 
-<link rel="stylesheet" href="style.css?v=20261206-release" />
+<link rel="stylesheet" href="style.css?v=20261229-daily" />
 <link rel="stylesheet" href="coat.css" />
 </head>
 <body>
@@ -267,6 +299,9 @@ function homeKnightSource(accent) {
 
   <div class="home-topbar">
     <div class="home-logo">chesai</div>
+    <button id="homeFavorites" type="button" class="home-favorites" aria-label="Избранные персонажи">
+      <span data-icon="star"></span><span>Избранное</span>
+    </button>
     <button id="homeSettingsBtn" class="settings-icon-btn menu-icon-btn" type="button" title="Меню" aria-label="Меню">
       <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
         <path d="M3 6.5a1 1 0 0 1 1-1h16a1 1 0 1 1 0 2H4a1 1 0 0 1-1-1Zm0 5.5a1 1 0 0 1 1-1h16a1 1 0 1 1 0 2H4a1 1 0 0 1-1-1Zm1 4.5a1 1 0 1 0 0 2h16a1 1 0 1 0 0-2H4Z"/>
@@ -284,14 +319,17 @@ function homeKnightSource(accent) {
       </div>
 
       <!-- Кнопка "Играть" -->
-      <button id="homePlayText" class="home-play-text" type="button">ИГРАТЬ</button>
+      <div class="home-start">
+        <button id="homePlayText" class="home-play-text" type="button" aria-describedby="homeModeHint">ИГРАТЬ</button>
+        <span id="homeModeHint" aria-live="polite">12 уровней сложности</span>
+      </div>
 
       <!-- Переключатель режимов -->
       <div class="home-mode-select" role="group" aria-label="Режим игры">
         <span id="homeModePill" class="home-mode-pill" aria-hidden="true"></span>
-        <button type="button" class="home-mode-btn is-active" data-mode="ai" aria-pressed="true">Против стокфиша</button>
-        <button type="button" class="home-mode-btn" data-mode="friend" aria-pressed="false">Против друга</button>
-        <button type="button" class="home-mode-btn" data-mode="characters" aria-pressed="false"><span>Против персонажей</span></button>
+        <button type="button" class="home-mode-btn is-active" data-mode="ai" aria-pressed="true">Против Stockfish</button>
+        <button type="button" class="home-mode-btn" data-mode="friend" aria-pressed="false">С другом</button>
+        <button type="button" class="home-mode-btn" data-mode="characters" aria-pressed="false"><span>С персонажем</span></button>
       </div>
     </div>
     <div id="homeResumeDock" class="home-resume-dock">
@@ -304,15 +342,29 @@ function homeKnightSource(accent) {
       </button>
     </div>
     </div>
+    <aside id="dailyCharacter" class="daily-character" hidden aria-label="Персонаж дня">
+      <button id="dailyOpen" type="button">
+        <span class="daily-icon" aria-hidden="true"></span>
+        <span class="daily-details">
+          <span class="daily-kicker">Персонаж дня</span>
+          <strong id="dailyName"></strong>
+          <span id="dailyLine"></span>
+          <span class="daily-challenge">Бросить вызов <span aria-hidden="true">→</span></span>
+        </span>
+      </button>
+      <button id="dailyDismiss" type="button" aria-label="Скрыть до завтра" title="Скрыть до завтра">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </aside>
   </div>
 
   <!-- Описание сервиса для поисковиков и экранных дикторов: на экране его
        не видно, всё то же самое пользователь найдёт в «О приложении» и FAQ -->
   <section class="sr-only" aria-labelledby="homeIntroTitle">
     <h1 id="homeIntroTitle">Шахматы онлайн с компьютером и нейросетью</h1>
-    <p>chesai — бесплатные шахматы онлайн в браузере. Играйте в шахматы с компьютером — движком Stockfish на трёх уровнях сложности, с другом по ссылке или на одном устройстве, или против персонажей, которыми управляет нейросеть: у каждого свой характер и стиль игры.</p>
+    <p>chesai — бесплатные шахматы онлайн в браузере. Играйте в шахматы с компьютером — движком Stockfish на 12 уровнях сложности, с другом по ссылке или на одном устройстве, или против персонажей, которыми управляет нейросеть: у каждого свой характер и стиль игры.</p>
     <p>ИИ-помощник объясняет ходы и позиции простым языком, а после партии Stockfish разбирает каждый ход и показывает ошибки. Рейтинг Elo, статистика и достижения сохраняются в аккаунте. Работает на компьютере и телефоне, без установки.</p>
-    <p>chesai делает независимый разработчик Максим Чебаков. Исходный код открыт на <a href="https://github.com/leavRud/chesai">GitHub</a>, контакты и реквизиты — на странице <a href="contacts.html">«Контакты»</a>.</p>
+    <p>chesai делает независимый разработчик Максим Чебаков. Исходный код открыт на <a tabindex="-1" href="https://github.com/leavRud/chesai">GitHub</a>, контакты и реквизиты — на странице <a tabindex="-1" href="contacts.html">«Контакты»</a>.</p>
   </section>
 
   <footer class="home-footer">
@@ -443,8 +495,12 @@ function homeKnightSource(accent) {
       <div id="chatQuota" class="chat-quota" aria-live="polite"></div>
 
       <div class="chat-input-row">
-        <textarea id="chatInput" rows="2"
-          placeholder="Спросите о позиции, ходе, угрозах, совете…"></textarea>
+        <div class="chat-composer">
+          <textarea id="chatInput" rows="2" aria-label="Сообщение" aria-describedby="chatCompletionHelp"
+            placeholder="Спросите о позиции, ходе, угрозах, совете…"></textarea>
+          <button type="button" id="chatComplete" hidden title="Вставить подсказку" aria-label="Вставить подсказку"><kbd>Tab</kbd><span aria-hidden="true">Вставить</span></button>
+          <span class="sr-only" id="chatCompletionHelp"></span>
+        </div>
         <button id="askBtn" class="btn btn-primary" type="button">Спросить</button>
       </div>
     </aside>
@@ -474,6 +530,11 @@ function homeKnightSource(accent) {
         <span class="diff-section-label" id="aiLevelPickerLabel">Сила Stockfish</span>
         <span id="aiLevelRating" class="ai-level-rating" aria-live="polite"></span>
       </div>
+      <div class="ai-shortcuts" role="group" aria-label="Быстрый выбор уровня">
+        <button type="button" data-level="1">Новичок</button>
+        <button type="button" data-level="5">Любитель</button>
+        <button type="button" data-level="8">Опытный</button>
+      </div>
       <div id="aiLevelWheelUi" class="ai-level-wheel-ui"></div>
       <p class="ai-level-hint">Знаете правила и только начинаете? Попробуйте 400.</p>
     </div>
@@ -487,48 +548,55 @@ function homeKnightSource(accent) {
 
 <!-- ============ МОДАЛКА: НАСТРОЙКА ПЕРСОНАЖА ============ -->
 <div id="characterSetupModal" class="modal-overlay hidden">
-  <div class="modal neumorphic-raised wide character-modal">
+  <div class="modal neumorphic-raised wide character-modal" role="dialog" aria-modal="true" aria-labelledby="charTitle" data-keyboard-modal>
+    <div class="h2" role="heading" aria-level="2" id="charTitle">Выберите соперника</div>
+    <div class="char-tabs" role="tablist" aria-label="Персонажи">
+      <button type="button" class="char-tab is-active" data-tab="ready" role="tab" aria-selected="true" aria-controls="charReadyTab">Готовые</button>
+      <button type="button" class="char-tab" data-tab="create" role="tab" aria-selected="false" aria-controls="charCreateTab">Создать</button>
+      <button type="button" class="char-tab" data-tab="favorites" role="tab" aria-selected="false" aria-controls="charFavoritesTab">Избранное</button>
+    </div>
     <div class="character-setup-body">
-      <div class="h2" role="heading" aria-level="2">Против персонажа</div>
-      <p class="modal-sub">Выберите готовое имя или создайте своего персонажа — нейросеть создаст его игровой профиль и стиль игры.</p>
-
-      <div class="char-tabs" role="tablist">
-        <button type="button" class="char-tab is-active" data-tab="name" role="tab" aria-selected="true">Имя персонажа</button>
-        <button type="button" class="char-tab" data-tab="desc" role="tab" aria-selected="false">Создать своего персонажа</button>
+      <p id="charGuestNote" class="modal-sub">Карточки открыты всем. Чтобы играть или создавать персонажей, войдите в аккаунт.</p>
+      <div id="charReadyTab" role="tabpanel">
+        <div id="charPresets" class="char-presets"></div>
       </div>
-
+      <div id="charFavoritesTab" role="tabpanel" class="hidden">
+        <p id="favoriteHint" class="modal-sub"></p>
+        <div id="favoriteList" class="char-presets"></div>
+        <div id="coatLibrary" hidden></div>
+      </div>
+      <div id="charCreateTab" role="tabpanel" class="hidden">
+      <div class="char-create-mode" role="group" aria-label="Способ создания">
+        <button type="button" data-method="name" aria-pressed="true">По имени</button>
+        <button type="button" data-method="desc" aria-pressed="false">По описанию</button>
+      </div>
       <div id="charNameTab" class="char-tab-panel">
-        <input id="charNameInput" type="text" class="char-text-input" placeholder="Например: Магнус Карлсен, Шерлок Холмс, Гэндальф…" maxlength="60" aria-label="Имя персонажа">
+        <input id="charNameInput" type="text" class="char-text-input" placeholder="Например, Шерлок Холмс" maxlength="60" aria-label="Имя персонажа">
         <button type="button" id="charNameSuggestion" class="char-example-chip hidden" hidden></button>
         <div class="char-examples" id="charExamples"></div>
       </div>
 
-      <!-- Готовые персонажи показываются только на вкладке «Создать своего персонажа» -->
       <div id="charDescTab" class="char-tab-panel hidden">
-        <div id="coatLibrary" hidden></div>
-        <div class="char-section-title">Готовые персонажи</div>
-        <div id="charPresets" class="char-presets"></div>
-        <div class="char-section-title">Или опишите своего</div>
         <textarea id="charDescInput" class="char-textarea" rows="4" maxlength="500" placeholder="Опишите характер и стиль игры персонажа. Например: «Старый гроссмейстер, который ненавидит ничьи и всегда жертвует фигуры»…" aria-label="Описание персонажа"></textarea>
       </div>
-
-      <div id="charSetupError" class="char-setup-error hidden"></div>
+      <div id="charSetupError" class="char-setup-error hidden" role="alert"></div>
+      </div>
     </div>
 
     <div class="modal-actions">
-      <button id="charCreateBtn" class="btn btn-accent" type="button">Создать персонажа</button>
       <button id="charSetupBackBtn" class="btn btn-ghost" type="button">Назад</button>
+      <button id="charCreateBtn" class="btn btn-accent hidden" type="button">Создать персонажа</button>
     </div>
   </div>
 </div>
 
 <!-- ============ МОДАЛКА: КАРТОЧКА ПЕРСОНАЖА ============ -->
 <div id="characterCardModal" class="modal-overlay hidden">
-  <div class="modal neumorphic-raised wide character-modal character-card-modal">
+  <div class="modal neumorphic-raised wide character-modal character-card-modal" role="dialog" aria-modal="true" aria-label="Карточка персонажа" data-keyboard-modal>
     <div id="characterCardLoading" class="char-card-loading hidden"></div>
     <div id="characterCardBody" class="hidden">
       <div class="char-card-head">
-        <span class="char-card-icon">♞</span>
+        <button type="button" class="favorite-toggle" id="charFavorite" aria-pressed="false" aria-label="В избранное"><span data-icon="star"></span></button>
         <div class="char-card-headtext">
           <div class="h2" role="heading" aria-level="2" id="charCardName">—</div>
           <p id="charCardDesc" class="char-card-desc"></p>
@@ -536,6 +604,7 @@ function homeKnightSource(accent) {
         <span id="charCardElo" class="char-card-elo"></span>
       </div>
 
+      <p id="charCardGuest" class="modal-sub">Для игры с персонажем нужен вход.</p>
       <div class="char-card-section-title">Игровой профиль</div>
       <div id="charCardBars" class="char-card-bars"></div>
 
@@ -587,6 +656,7 @@ function homeKnightSource(accent) {
       <div class="h2" role="heading" aria-level="2" id="resultTitle">Игра окончена</div>
       <p id="resultText" class="modal-sub"></p>
       <p id="resultRating" class="result-rating hidden"></p>
+      <p id="resultAchievement" class="result-achievement" hidden></p>
 
       <div class="result-stats">
         <div class="result-stat"><b id="resultStatMoves">0</b><span>ходов</span></div>
@@ -881,7 +951,7 @@ function homeKnightSource(accent) {
      Внутри — несколько "view" (#view-...), из которых виден только один —
      переключение управляется navigationState в js/side-panel.js (navigateTo/navigateBack).
      ============================================================================ -->
-<div id="menuOverlay" class="settings-overlay">
+<div id="menuOverlay" class="settings-overlay" inert>
   <div id="menuBackdrop" class="settings-backdrop"></div>
   <div class="settings-panel menu-panel">
 
@@ -962,32 +1032,48 @@ function homeKnightSource(accent) {
       <div id="view-faq" class="side-view">
         <div class="faq-list">
           <details class="faq-item">
-            <summary>Это бесплатно?</summary>
-            <p>Да. Игра с компьютером, игра с другом и разбор партии движком бесплатны и доступны без регистрации. После входа в аккаунт каждый день даётся 5 бесплатных вопросов ИИ-помощнику, дополнительные можно купить.</p>
+            <summary>Что в Chesai бесплатно?</summary>
+            <p>Можно играть со Stockfish и с другом, а после партии разбирать ходы с движком. После входа у вас есть 5 бесплатных вопросов ИИ в день. Лимит обновляется в полночь по Москве. За достижения можно получить дополнительные вопросы.</p>
           </details>
           <details class="faq-item">
-            <summary>Нужна ли регистрация?</summary>
-            <p>Чтобы играть против Stockfish или с другом — нет. Вход через Google или VK нужен для игры против персонажей, вопросов ИИ-помощнику и сохранения рейтинга Elo.</p>
+            <summary>Зачем входить в аккаунт?</summary>
+            <p>Войдите по почте, через Google или VK, чтобы играть с персонажами, создавать своих соперников, задавать вопросы ИИ и сохранять рейтинг. Просматривать карточки и добавлять персонажей в избранное можно и без входа.</p>
           </details>
           <details class="faq-item">
-            <summary>Насколько силён компьютер?</summary>
-            <p>Соперник — Stockfish 18, один из сильнейших шахматных движков в мире. Уровней три: лёгкий (около 1400 Elo), средний (около 2150 Elo) и сложный (около 2900 Elo). Перед партией выберите уровень и цвет фигур.</p>
+            <summary>Как выбрать силу Stockfish?</summary>
+            <p>Перед партией выберите «Новичок» (400), «Любитель» (1200) или «Опытный» (1800). В списке 12 уровней от 400 до полной силы Stockfish 18. Прокрутите его, чтобы подобрать другой уровень. Chesai запомнит ваш выбор после начала партии.</p>
           </details>
           <details class="faq-item">
-            <summary>Кто такие персонажи?</summary>
-            <p>Соперники, которыми управляет нейросеть. У каждого свой характер и стиль игры: они комментируют партию и отвечают вам в чате. Можно выбрать готового персонажа или описать своего.</p>
+            <summary>Как играть с персонажем?</summary>
+            <p>Выберите «С персонажем» и нажмите «Играть». Откройте готовую карточку или создайте соперника по имени или описанию. У каждого свой стиль игры. В чате персонаж комментирует партию, но ходы за вас не выбирает.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Когда меняется персонаж дня?</summary>
+            <p>Каждый день в полночь по времени вашего устройства. В подборке чередуются готовые соперники и персонажи из каталога. Крестик скрывает карточку до завтра. Хотите сыграть позже? Откройте карточку и нажмите звезду.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Где найти избранных персонажей?</summary>
+            <p>Нажмите звезду «Избранное» на главном экране. Откройте карточку, чтобы сыграть, или нажмите звезду ещё раз, чтобы убрать соперника из списка. Избранное хранится в этом браузере отдельно для гостя и каждого аккаунта.</p>
           </details>
           <details class="faq-item">
             <summary>Что умеет ИИ-помощник?</summary>
-            <p>Объясняет ходы и позиции простым языком, отвечает на вопросы в чате рядом с доской и комментирует разбор партии.</p>
+            <p>Спросите, зачем соперник сделал последний ход, как выйти из шаха или что потренировать после партии. В игре с другом по ссылке помощник доступен только после окончания партии.</p>
           </details>
           <details class="faq-item">
-            <summary>Можно разобрать сыгранную партию?</summary>
-            <p>Да. После партии Stockfish проверяет каждый ход и отмечает ошибки, а ИИ-помощник объяснит любой ход подробнее.</p>
+            <summary>Как вставить вопрос из подсказки?</summary>
+            <p>В пустом поле чата появится вопрос по текущей позиции. Нажмите Tab на клавиатуре или «Вставить» на телефоне. Текст можно изменить. Вставка не расходует вопрос. Для отправки нажмите Enter или «Спросить».</p>
           </details>
           <details class="faq-item">
-            <summary>Можно сыграть с другом?</summary>
-            <p>Да, двумя способами. По ссылке: в режиме «Против друга» нажмите «Создать ссылку» и отправьте её другу — он откроет её на телефоне или компьютере и сразу окажется за доской, регистрация не нужна. Или на одном устройстве: ходите по очереди.</p>
+            <summary>Как разобрать партию?</summary>
+            <p>В окне с результатом нажмите «Разобрать партию». Stockfish отметит неточности и ошибки. Выберите ход, чтобы посмотреть лучший вариант или попросить ИИ объяснить его.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Как сыграть с другом?</summary>
+            <p>Выберите «С другом» и нажмите «Играть». Чтобы играть с разных устройств, нажмите «Создать ссылку» и отправьте её другу. Если вы рядом, выберите «На одном устройстве» и ходите по очереди.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Как сменить доску и фигуры?</summary>
+            <p>Базовые доски доступны в настройках. Чтобы примерить тематические наборы, откройте «Конь в пальто» в меню. В примерочной нажмите «Настроить» и выберите доску, фигуры и рамку по отдельности. Примерка бесплатна. Для игры с этим оформлением нужна подписка.</p>
           </details>
           <details class="faq-item">
             <summary>Работает на телефоне? Нужно что-то устанавливать?</summary>
@@ -1280,7 +1366,7 @@ function homeKnightSource(accent) {
             </div>
             <label class="toggle-switch"><input id="autoHintToggle" type="checkbox"><span class="toggle-slider"></span></label>
           </div>
-          <p id="autoHintCharacterNote" class="settings-row-desc hidden" style="margin:-4px 0 4px;">В режиме «Против персонажей» подсказки недоступны — соперник не помогает вам во время партии.</p>
+          <p id="autoHintCharacterNote" class="settings-row-desc hidden" style="margin:-4px 0 4px;">В режиме «С персонажем» подсказки недоступны — соперник не помогает вам во время партии.</p>
 
           <div id="autoHintDelayRow" class="settings-row column hidden">
             <div class="settings-row-top">
@@ -1376,7 +1462,7 @@ function homeKnightSource(accent) {
           <div class="about-section-title">Возможности</div>
           <div class="about-feature-grid">
             <div class="about-feature"><span class="about-feature-icon" data-icon="chess"></span><span>Против Stockfish</span></div>
-            <div class="about-feature"><span class="about-feature-icon" data-icon="masks-theater"></span><span>Против персонажей</span></div>
+            <div class="about-feature"><span class="about-feature-icon" data-icon="masks-theater"></span><span>С персонажем</span></div>
             <div class="about-feature"><span class="about-feature-icon" data-icon="users"></span><span>С другом по ссылке или на одном устройстве</span></div>
             <div class="about-feature"><span class="about-feature-icon" data-icon="search"></span><span>Анализ партий</span></div>
             <div class="about-feature"><span class="about-feature-icon" data-icon="chart-bar"></span><span>Статистика и Elo</span></div>
@@ -1622,49 +1708,51 @@ function homeKnightSource(accent) {
 
 <!-- Основной скрипт приложения -->
 <script src="js/achievement-icons.js"></script>
-<script src="achievements.js?v=achievement-notifications"></script>
+<script src="achievements.js?v=20261229-daily"></script>
 <script src="vendor/supabase-js-2.118.0.js"></script>
 <!-- Логика приложения. Это обычные скрипты с общими глобальными именами,
      поэтому порядок важен: файл может сразу при загрузке пользоваться только
      тем, что объявлено в файлах выше. state.js — первым, main.js — последним. -->
 <script>translatePage();</script>
 <script src="js/analytics.js"></script>
-<script src="js/state.js"></script>
-<script src="js/utils.js?v=20261206-release"></script>
-<script src="js/vk.js"></script>
+<script src="js/state.js?v=20261229-daily"></script>
+<script src="js/utils.js?v=20261229-daily"></script>
+<script src="js/vk.js?v=20261229-daily"></script>
 <script src="js/theme.js"></script>
 <script src="js/packs.js"></script>
-<script src="js/ai-api.js?v=20261222-costs"></script>
+<script src="js/ai-api.js?v=20261229-daily"></script>
 <script src="js/tour-loader.js"></script>
 <script src="js/engine.js?v=20261206-release"></script>
 <script src="js/ai-prompts.js"></script>
 <script src="js/loading-screen.js"></script>
-<script src="js/home-screen.js?v=20261206-release"></script>
+<script src="js/home-screen.js?v=20261229-daily"></script>
 <script src="js/openings.js?v=20261206-release"></script>
-<script src="js/characters.js?v=20261209-character-suggestion"></script>
+<script src="js/characters.js?v=20261229-daily"></script>
 <script defer src="js/character-name-catalog.js"></script>
 <script defer src="js/character-name-suggestion.js"></script>
-<script src="js/history.js?v=20261222-costs"></script>
-<script src="js/home-background.js"></script>
-<script src="js/game.js?v=check2"></script>
-<script src="js/opponents.js?v=20261222-costs"></script>
-<script src="js/chat.js?v=20261206-release"></script>
+<script src="js/history.js?v=20261229-daily"></script>
+<script src="js/home-background.js?v=20261229-daily"></script>
+<script src="js/game.js?v=20261229-daily"></script>
+<script src="js/opponents.js?v=20261229-daily"></script>
+<script src="js/chat.js?v=20261229-daily"></script>
 <script src="js/analysis.js?v=20261206-release"></script>
-<script src="js/share.js"></script>
-<script src="js/push.js"></script>
+<script src="js/share.js?v=20261229-daily"></script>
+<script src="js/push.js?v=20261229-daily"></script>
 <script src="js/online.js?v=44b0adf"></script>
 <script src="js/draws.js?v=20261222-costs"></script>
 <script src="js/effects.js"></script>
-<script src="js/settings.js?v=44b0adf"></script>
+<script src="js/settings.js?v=20261229-daily"></script>
 <script src="js/profile-frames.js"></script>
 <script src="js/account.js?v=20261206-release"></script>
-<script src="js/side-panel.js?v=coat-month"></script>
-<script src="js/side-panel-views.js?v=20261206-release"></script>
-<script src="js/onboarding.js?v=20261206-release"></script>
-<script src="js/coat.js?v=coat-page1"></script>
+<script src="js/side-panel.js?v=20261229-daily"></script>
+<script src="js/side-panel-views.js?v=20261229-daily"></script>
+<script src="js/onboarding.js?v=20261229-daily"></script>
+<script src="js/coat.js?v=20261229-daily"></script>
 <script src="js/coat-characters.js"></script>
+<script src="js/daily-catalog.js?v=20261229-daily"></script>
+<script src="js/character-library.js?v=20261229-daily"></script>
 <script src="js/membership.js?v=coat-page2"></script>
-<script src="js/main.js?v=44b0adf"></script>
+<script src="js/main.js?v=20261229-daily"></script>
 <script src="js/pwa.js"></script>
 
 <!-- Toast-уведомление -->

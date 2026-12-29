@@ -26,6 +26,12 @@ let homeSelectedMode = 'ai';
 
 // Функция для переключения иконки режима
 function updateModeIcon(mode) {
+  const hints = {
+    ai: t('12 уровней сложности'),
+    friend: t('По ссылке или за одной доской'),
+    characters: t('Придумайте соперника. Он ответит.'),
+  };
+  $id('homeModeHint').textContent = hints[mode];
   document.querySelectorAll('.mode-icon').forEach(img => {
     const isActive = img.dataset.mode === mode;
     img.classList.toggle('active', isActive);
@@ -127,7 +133,7 @@ const AI_LEVELS = [
   { id: 12, elo: 3000, group: 'max', max: true },
 ];
 const AI_GROUP_LABEL = { novice: 'новичок', amateur: 'любитель', club: 'клубный игрок', master: 'мастер', max: 'максимум' };
-const DEFAULT_AI_LEVEL = 5;
+const DEFAULT_AI_LEVEL = 1;
 
 function aiLevelById(id) { return AI_LEVELS.find(l => l.id === id) || AI_LEVELS.find(l => l.id === DEFAULT_AI_LEVEL); }
 function aiLevelSkill(level) { return level.max ? 20 : level.elo <= 1400 ? 8 : 14; }
@@ -159,9 +165,17 @@ function renderAiLevelWheel() {
     </div>`;
   const wheel = $id('aiLevelWheel');
   const options = [...wheel.children];
+  // При повороте телефона меняется высота строки. Старое смещение в пикселях
+  // больше не соответствует выбранному уровню, даже если прокрутки не было.
+  const alignAfterResize = () => {
+    if (!wheel.clientHeight || options[0].offsetHeight === wheelRowHeight) return false;
+    centerAiLevelWheel();
+    return true;
+  };
+  window.addEventListener('resize', alignAfterResize);
   wheel.addEventListener('scroll', () => {
-    if (!wheel.clientHeight) return;
-    const position = wheel.scrollTop / options[0].offsetHeight;
+    if (!wheel.clientHeight || alignAfterResize()) return;
+    const position = wheel.scrollTop / wheelRowHeight;
     options.forEach((option, index) => {
       const offset = Math.max(-2, Math.min(2, index - position));
       option.style.setProperty('--wheel-offset', offset);
@@ -193,14 +207,19 @@ function renderAiLevelWheel() {
   });
 }
 
+let wheelRowHeight = 0;
 function centerAiLevelWheel() {
   const wheel = $id('aiLevelWheel');
   if (!wheel?.clientHeight) return;
   const index = AI_LEVELS.findIndex(level => level.id === chosenLevel);
-  wheel.scrollTop = index * wheel.firstElementChild.offsetHeight;
+  wheelRowHeight = wheel.firstElementChild.offsetHeight;
+  wheel.scrollTop = index * wheelRowHeight;
 }
 function syncAiLevelChoice() {
   const level = aiLevelById(chosenLevel);
+  document.querySelectorAll('.ai-shortcuts button').forEach(button => {
+    button.setAttribute('aria-pressed', String(Number(button.dataset.level) === level.id));
+  });
   const wheel = $id('aiLevelWheel');
   wheel.setAttribute('aria-activedescendant', `ai-wheel-level-${level.id}`);
   for (const option of wheel.children) {
@@ -209,8 +228,15 @@ function syncAiLevelChoice() {
   $id('aiLevelRating').textContent = level.max ? t('Полная сила') : t(AI_GROUP_LABEL[level.group]);
 }
 
-// Модалка открывается с готовым выбором (последний цвет и уровень, по
-// умолчанию белые и уровень 1200), поэтому «Начать» всегда активна.
+document.querySelectorAll('.ai-shortcuts button').forEach(button => {
+  button.addEventListener('click', () => {
+    chosenLevel = Number(button.dataset.level);
+    centerAiLevelWheel();
+    syncAiLevelChoice();
+    playSound('ui');
+  });
+});
+// Сохраняем выбор игрока. При первом запуске — белые и 400 Elo.
 function resetDifficultyChoice() {
   renderAiLevelWheel();
   chosenColor = localStorage.getItem('chessLastColor') === 'b' ? 'b' : 'w';

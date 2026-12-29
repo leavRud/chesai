@@ -1,11 +1,14 @@
-// Режим «Против персонажей»: создание персонажа и его карточка.
+// Режим «С персонажем»: создание персонажа и его карточка.
 'use strict';
 
 /* =========================================================================
-   РЕЖИМ «ПРОТИВ ПЕРСОНАЖЕЙ» — состояние
+   РЕЖИМ «С ПЕРСОНАЖЕМ» — состояние
    ========================================================================= */
 const charState = {
-  activeTab: 'name',
+  activeTab: 'ready',
+  method: 'name',
+  fromHome: false,
+  fromLink: false,
   lastInput: null, // { type: 'name'|'desc', value: string }
 };
 
@@ -13,15 +16,18 @@ const charState = {
 // Гость тоже открывает это окно: придумывает персонажа или выбирает готового.
 // Войти просим в последний момент — на «Создать персонажа» (тут нужна нейросеть)
 // или на «Играть» в карточке; после входа всё продолжается само (js/share.js).
-function openCharacterSetup({ keepTab = false } = {}) {
+function openCharacterSetup({ keepTab = false, tab = 'ready' } = {}) {
+  charState.fromHome = false;
   hideModal('characterCardModal');
   $id('charSetupError').classList.add('hidden');
   renderPresetCharacters();
   window.CoatCharacters?.renderLibrary();
-  // Как раньше: открывается вкладка «Имя персонажа»
-  setCharTab(keepTab ? charState.activeTab : 'name');
+  setCharTab(keepTab ? charState.activeTab : tab);
   showModal('characterSetupModal');
-  $id('characterSetupModal').querySelector('.character-setup-body').scrollTop = 0;
+  const modal = $id('characterSetupModal');
+  modal.querySelector('.modal').scrollTop = 0;
+  modal.querySelector('.character-setup-body').scrollTop = 0;
+  modal.querySelector('.char-tab.is-active').focus({ preventScroll: true });
 
   // Заполняем примеры из статистики
   const examplesContainer = document.getElementById('charExamples');
@@ -200,7 +206,7 @@ function renderPresetCharacters() {
     return `<button type="button" class="char-preset-card" data-preset="${preset.id}">
       <span class="char-preset-icon" aria-hidden="true">${achievementIconSvg(preset.icon)}</span>
       <span class="char-preset-name">${escapeHtml(text.name)}</span>
-      <span class="char-preset-desc">${escapeHtml(text.shortDescription)}</span>
+      <span class="char-preset-desc">${escapeHtml(characterTeaser(preset, text))}</span>
       <span class="char-preset-elo">${presetEloHtml(preset)}</span>
     </button>`;
   }).join('');
@@ -209,34 +215,64 @@ function renderPresetCharacters() {
       const preset = PRESET_CHARACTERS.find(p => p.id === card.dataset.preset);
       if (!preset) return;
       playSound('ui');
-      const profile = presetCharacterProfile(preset);
-      state.character = profile;
-      charState.lastInput = null; // перегенерировать готового персонажа незачем
-      charState.fromLink = false;
-      hideModal('characterSetupModal');
-      $id('charCardError').classList.add('hidden');
-      renderCharacterCard(profile);
-      setCharCardLoading(false);
-      showModal('characterCardModal');
+      openSavedCharacter(presetCharacterProfile(preset));
       trackGoal('character_preset', { id: preset.id });
     });
   });
 }
 
-/* ---- Вкладки: имя / свой персонаж (на ней же готовые персонажи) ---- */
-function setCharTab(target) {
-  charState.activeTab = target;
-  document.querySelectorAll('.char-tab').forEach(t => {
-    const active = t.dataset.tab === target;
-    t.classList.toggle('is-active', active);
-    t.setAttribute('aria-selected', String(active));
-  });
-  $id('charNameTab').classList.toggle('hidden', target !== 'name');
-  $id('charDescTab').classList.toggle('hidden', target !== 'desc');
+function openSavedCharacter(profile, { fromHome = false } = {}) {
+  charState.fromHome = fromHome;
+  state.character = profile;
+  charState.lastInput = null;
+  charState.fromLink = false;
+  hideModal('characterSetupModal');
+  $id('charCardError').classList.add('hidden');
+  renderCharacterCard(profile);
+  setCharCardLoading(false);
+  showModal('characterCardModal');
+  $id('characterCardModal').querySelector('.modal').scrollTop = 0;
 }
 
-document.querySelectorAll('.char-tab').forEach(tab => {
+// Вход через OAuth возвращает способ создания (name/desc).
+function setCharTab(target) {
+  if (target === 'name' || target === 'desc') {
+    charState.method = target;
+    target = 'create';
+  }
+  charState.activeTab = target;
+  document.querySelectorAll('.char-tab').forEach(tab => {
+    const active = tab.dataset.tab === target;
+    tab.classList.toggle('is-active', active);
+    tab.setAttribute('aria-selected', String(active));
+    tab.tabIndex = active ? 0 : -1;
+    $id(tab.getAttribute('aria-controls')).classList.toggle('hidden', !active);
+  });
+  document.querySelectorAll('[data-method]').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.method === charState.method));
+  });
+  $id('charNameTab').classList.toggle('hidden', charState.method !== 'name');
+  $id('charDescTab').classList.toggle('hidden', charState.method !== 'desc');
+  $id('charCreateBtn').classList.toggle('hidden', target !== 'create');
+  $id('charSetupError').classList.add('hidden');
+  $id('charGuestNote').hidden = chatSignedIn || target === 'favorites';
+  if (target === 'favorites') renderFavorites();
+  $id('characterSetupModal').querySelector('.character-setup-body').scrollTop = 0;
+}
+
+document.querySelectorAll('.char-tab').forEach((tab, index, tabs) => {
   tab.addEventListener('click', () => setCharTab(tab.dataset.tab));
+  tab.addEventListener('keydown', event => {
+    const next = {ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: tabs.length - 1}[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    const button = tabs[(next + tabs.length) % tabs.length];
+    setCharTab(button.dataset.tab);
+    button.focus();
+  });
+});
+document.querySelectorAll('[data-method]').forEach(button => {
+  button.addEventListener('click', () => setCharTab(button.dataset.method));
 });
 
 document.querySelectorAll('#charExamples .char-example-chip[data-name]').forEach(chip => {
@@ -255,7 +291,8 @@ $id('charCreateBtn').addEventListener('click', () => {
   const errEl = $id('charSetupError');
   errEl.classList.add('hidden');
   let input;
-  if (charState.activeTab === 'name') {
+  if (charState.activeTab !== 'create') return;
+  if (charState.method === 'name') {
     const value = $id('charNameInput').value.trim();
     if (!value) {
       errEl.textContent = t('Введите имя персонажа.');
@@ -292,7 +329,10 @@ $id('charCreateBtn').addEventListener('click', () => {
 
 /* ---- Карточка персонажа ---- */
 $id('charCardBackBtn').addEventListener('click', () => {
+  ++charGenToken;
+  $id('characterCardLoading')._tourLoader?.destroy();
   hideModal('characterCardModal');
+  if (charState.fromHome) { charState.fromHome = false; return; }
   // Персонаж пришёл по ссылке — «Назад» ведёт на главный экран, а не к созданию своего
   if (charState.fromLink) { charState.fromLink = false; showHomeScreen(); return; }
   // Вернулись с карточки своего персонажа — форма создания остаётся раскрытой
@@ -373,9 +413,11 @@ let charGenToken = 0;
 async function runCharacterGeneration(input, { fresh = false } = {}) {
   const token = ++charGenToken;
   const owner = window.Coat?.owner();
-  showModal('characterCardModal');
   $id('charCardError').classList.add('hidden');
+  $id('charCardRegenBtn').classList.remove('hidden');
   setCharCardLoading(true);
+  showModal('characterCardModal');
+  $id('characterCardModal').querySelector('.modal').scrollTop = 0;
   const loader = createTourLoader($id('characterCardLoading'), { text: t('Нейросеть создаёт персонажа…') });
   let slowTimer = 0;
   if (input.type === 'name' && !fresh) {
@@ -393,12 +435,14 @@ async function runCharacterGeneration(input, { fresh = false } = {}) {
     if (input.type === 'desc') window.CoatCharacters?.register(profile, owner);
     renderCharacterCard(profile);
     setCharCardLoading(false);
+    $id('characterCardModal').querySelector('.modal').scrollTop = 0;
   } catch (error) {
     clearTimeout(slowTimer);
     if (token !== charGenToken) return;
     console.error('Ошибка генерации персонажа:', error);
     setCharCardLoading(false);
     $id('characterCardBody').classList.add('hidden');
+    $id('charCardPlayBtn').disabled = true;
     const errEl = $id('charCardError');
     // Дневные пределы — понятным текстом: «Перегенерировать» тут не поможет
     const limitCodes = ['CHARACTER_LIMIT_REACHED', 'SITE_LIMIT_REACHED', 'GAME_LIMIT_REACHED'];
@@ -432,6 +476,7 @@ function buildCharacterGenSystemPrompt() {
   "elo": число от 400 до 2850,
   "tone": "манера общения персонажа, максимум 160 символов",
   "persona": "кто он вне шахмат: чем живёт, что любит и не любит, 2-3 предложения, максимум 500 символов",
+  "catchphrases": [],
   "shift": null
   }
   Сначала определи шахматные знания из исходного запроса и известных фактов, затем задай силу и только после этого сочини описание по этим параметрам:
@@ -450,8 +495,8 @@ function buildCharacterGenSystemPrompt() {
   Когда и почему сила меняется, обязательно опиши в "shortDescription" или "style" — игрок узнаёт об этом из карточки.
   Все текстовые поля — ${AI_LANGUAGE}. Придумай образ ярко и с характером. 
   Если дано известное имя, опирайся на известные о нём черты и адаптируй их под шахматный стиль и манеру речи.
-  Для известного персонажа используй имя и его собственные выражения из официального перевода или дубляжа.
-  Если дано произвольное описание, создай оригинальный образ по нему. Сохрани имя, если его указал пользователь. Коронные фразы добавляй только тогда, когда пользователь явно задал их в описании.
+  Для известного персонажа запиши в "catchphrases" до трёх коротких узнаваемых фраз или характерных возгласов из оригинала, официального перевода или дубляжа на языке ответа. Если фраза неизвестна или сомнительна, пропусти её.
+  Если дано произвольное описание, создай оригинальный образ по нему. Сохрани имя, если его указал пользователь. Для оригинального персонажа записывай в "catchphrases" только фразы, которые пользователь явно задал.
   Числовые черты должны логично соответствовать описанию.
 
   Рейтинг elo — это реальная сила игры в шахматы, а не известность, ум, богатство или крутость персонажа. Нейросети обычно его завышают — будь строг:
@@ -530,6 +575,12 @@ function normalizeCharacterProfile(p, input, { generated = false } = {}) {
     elo: clampNum(p.elo, 400, 2900, 1000),
     tone: characterProfileText(p.tone, 160) || t('Сдержанная, немногословная.'),
     persona: characterProfileText(p.persona, 500),
+    catchphrases: Array.isArray(p.catchphrases)
+      ? [...new Set(p.catchphrases
+        .filter(phrase => typeof phrase === 'string')
+        .map(phrase => phrase.replace(/\s+/gu, ' ').trim())
+        .filter(phrase => phrase && phrase.length <= 120))].slice(0, 3)
+      : [],
   };
   const source = typeof p.shift?.source === 'string' ? p.shift.source.trim() : '';
   const shiftAllowed = !generated || (source !== '' && String(input.value).toLowerCase().includes(source.toLowerCase()));
@@ -661,6 +712,8 @@ function renderCharacterElo(profile) {
 }
 
 function renderCharacterCard(profile) {
+  syncFavoriteButton(profile);
+  $id('charCardGuest').hidden = chatSignedIn;
   window.CoatCharacters?.showEdit(profile);
   // Перегенерировать можно только созданного нейросетью: у персонажа по ссылке
   // исходного запроса нет, а готовый персонаж и так собран вручную
