@@ -123,7 +123,7 @@ footer a:first-child { margin-right:auto; color:#edc783; }
   .about-looks { margin-top:16px; }
 }
 
-/* Акценты при первом просмотре разделов. */
+/* Акценты при прокрутке разделов. */
 .sound-head, #features h2 { position:relative; }
 .section-glint {
   position:absolute; inset:calc(-1px - var(--chapter-pad)) 0 auto; height:1px;
@@ -131,7 +131,8 @@ footer a:first-child { margin-right:auto; color:#edc783; }
   opacity:0; transform-origin:left; pointer-events:none;
 }
 @media (prefers-reduced-motion:no-preference) {
-  #sampleBoard > :nth-child(22) img { z-index:1; }
+  #sampleBoard > :is(:nth-child(22),:nth-child(43)) img { z-index:1; }
+  #sampleBoard.knight-ready > :nth-child(43) img { transform:translate(-100%,200%); }
   #sampleBoard.knight-ready > :nth-child(22) img { transform:translate(100%,-200%); }
   .coat-sets button { transition:filter .2s ease-out; }
   .coat-sets button:hover { filter:brightness(1.09); }

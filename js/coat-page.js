@@ -73,6 +73,15 @@ window.CoatPage = (() => {
     if (draft.board) board.style.backgroundImage = 'url("'+path(draft.board,'board.webp')+'")';
     else board.removeAttribute('style');
     const from = move && index(move.from), to = move && index(move.to);
+    // Сохраняем элементы при смене темы, чтобы не прервать ходы коней.
+    if (chess === sample && board.children.length) {
+      pieces.forEach((piece,i) => {
+        if (!piece) return;
+        const code = piece.color + piece.type.toUpperCase();
+        board.children[i].firstChild.src = draft.pieces ? path(draft.pieces,code+'.svg') : buildPieceSvg(code);
+      });
+      return;
+    }
     board.replaceChildren(...pieces.map((piece,i) => {
       const cell = document.createElement('span');
       if (i===from || i===to) cell.className = 'last';
@@ -270,51 +279,80 @@ window.CoatPage = (() => {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const board = $id('sampleBoard');
     const animated = new Set();
-    function animate(el, frames, duration) {
-      const effect = el.animate(frames, {duration, easing:'cubic-bezier(.22,.72,.24,1)'});
+    function animate(el, frames, duration, delay=0, easing='cubic-bezier(.22,.72,.24,1)') {
+      const effect = el.animate(frames, {duration, delay, fill:'backwards', easing});
       animated.add(effect);
       effect.oncancel = effect.onfinish = () => animated.delete(effect);
     }
     function finish() {
       observer.disconnect();
+      window.removeEventListener('scroll', trackDirection);
       board.classList.remove('knight-ready');
       animated.forEach(effect => effect.cancel());
     }
+    const visibleLines = new Set();
+    let turningPoint = scrollY, direction = 0;
+    function glint(line) {
+      line.getAnimations().forEach(effect => effect.cancel());
+      line.style.transformOrigin = direction < 0 ? 'right' : 'left';
+      animate(line, [
+        {transform:'scaleX(0)',opacity:0},
+        {transform:'scaleX(.55)',opacity:.85,offset:.46},
+        {transform:'scaleX(1)',opacity:0}
+      ], 1050);
+    }
+    function trackDirection() {
+      const delta = scrollY-turningPoint;
+      if (direction*delta>0) turningPoint = scrollY;
+      else if (Math.abs(delta)>50) {
+        const previous=direction;
+        direction=Math.sign(delta);
+        turningPoint=scrollY;
+        if (previous) visibleLines.forEach(glint);
+      }
+    }
     const observer = new IntersectionObserver(entries => {
       for (const {target, isIntersecting, intersectionRatio} of entries) {
+        if (target.classList.contains('section-glint')) {
+          if (!isIntersecting) visibleLines.delete(target);
+          else if (!visibleLines.has(target)) {
+            visibleLines.add(target);
+            glint(target);
+          }
+          continue;
+        }
         if (!isIntersecting || intersectionRatio < .35) continue;
         observer.unobserve(target);
         if (reduced.matches) return finish();
         if (target === board) {
           board.classList.remove('knight-ready');
-          const knight = board.children[index('f6')]?.firstChild;
-          if (knight) animate(knight, [
-            {transform:'translate(100%, -200%)',offset:0},
-            {transform:'translate(100%, -200%)',offset:.2},
-            {transform:'translate(0,0)',offset:1}
-          ], 780);
+          for (const [square, start, delay] of [
+            ['c3','translate(-100%, 200%)',1350],
+            ['f6','translate(100%, -200%)',2800],
+          ]) {
+            const knight = board.children[index(square)]?.firstChild;
+            if (knight) animate(knight, [{transform:start},{transform:'none'}], 1000, delay, 'cubic-bezier(.4,0,.2,1)');
+          }
         } else if (mode === 'focus') {
           animate(target, [{opacity:.62,transform:'translateY(9px)'},{opacity:1,transform:'none'}], 480);
-        } else {
-          const line = document.createElement('span');
-          line.className='section-glint';
-          line.setAttribute('aria-hidden','true');
-          target.prepend(line);
-          animate(line, [
-            {transform:'scaleX(0)',opacity:0},
-            {transform:'scaleX(.55)',opacity:.85,offset:.46},
-            {transform:'scaleX(1)',opacity:0}
-          ], 1050);
         }
       }
-    }, {threshold:.35, rootMargin:'0px 0px -70px 0px'});
-    if (mode !== 'lines' && mode !== 'focus') {
-      // В исходной позиции конь ещё на g8. Меняется только его изображение.
+    }, {threshold:[0,.35], rootMargin:'-60px 0px'});
+    if (mode !== 'focus') {
+      // До начала анимации кони стоят на b1 и g8.
       board.classList.add('knight-ready');
       observer.observe(board);
     }
     const sections = mode === 'focus' ? '.sound-head, #features article' : '.sound-head, #features h2';
-    document.querySelectorAll(sections).forEach(el => observer.observe(el));
+    document.querySelectorAll(sections).forEach(el => {
+      if (mode === 'focus') return observer.observe(el);
+      const line = document.createElement('span');
+      line.className='section-glint';
+      line.setAttribute('aria-hidden','true');
+      el.prepend(line);
+      observer.observe(line);
+    });
+    window.addEventListener('scroll',trackDirection,{passive:true});
     reduced.addEventListener('change', e => { if (e.matches) finish(); });
   }
   appearance();
