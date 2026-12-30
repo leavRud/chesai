@@ -83,6 +83,8 @@ function translatePage() {
 
 document.documentElement.lang = uiLang;
 document.title = t(document.title);
+// На главной i18n грузится с defer, до запуска остальных модулей.
+if (document.getElementById('homeScreen')) translatePage();
 
 // Плашка «Switch to English?» для браузеров не на русском, пока язык не выбран.
 // Текст намеренно по-английски: она для тех, кто не читает по-русски.

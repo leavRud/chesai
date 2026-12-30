@@ -81,7 +81,7 @@ function preloadSounds(files = SOUND_FILES) {
   if (!audioCtx) return;
   const decoded = {}; // один файл у нескольких событий декодируем один раз
   Object.entries(files).forEach(([kind, src]) => {
-    decoded[src] = decoded[src] || fetch(src)
+    decoded[src] = decoded[src] || fetch(src, { priority: 'low' })
       .then(res => res.arrayBuffer())
       .then(data => audioCtx.decodeAudioData(data))
       .then(trimLeadingSilence);
@@ -93,13 +93,21 @@ function preloadSounds(files = SOUND_FILES) {
 // на нажатии, а не на отпускании, чтобы первый клик прозвучал без задержки.
 const AUDIO_UNLOCK_EVENTS = ['pointerdown', 'touchend', 'keydown', 'click'];
 function unlockAudio() {
+  if (pendingSounds) {
+    preloadSounds(pendingSounds);
+    pendingSounds = null;
+  }
   audioCtx.resume().then(() => {
     AUDIO_UNLOCK_EVENTS.forEach(name => window.removeEventListener(name, unlockAudio, true));
   }).catch(() => {});
 }
+// Для первого клика достаточно одного файла. Остальные понадобятся после ввода.
+let pendingSounds = null;
 if (audioCtx) {
   AUDIO_UNLOCK_EVENTS.forEach(name => window.addEventListener(name, unlockAudio, true));
-  preloadSounds();
+  const { ui, ...rest } = SOUND_FILES;
+  pendingSounds = rest;
+  preloadSounds({ ui });
 }
 
 const soundElCache = {};

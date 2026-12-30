@@ -4551,8 +4551,11 @@ html.is-vk .chat-quota-buy { display: none !important; }
   overscroll-behavior-y: contain;
   scroll-snap-type: y mandatory;
   touch-action: pan-y;
+  user-select: none;
+  cursor: grab;
   mask-image: linear-gradient(transparent, black 28% 72%, transparent);
 }
+.ai-level-wheel.is-dragging { scroll-snap-type: none; cursor: grabbing; }
 .ai-level-wheel-frame:has(.ai-level-wheel:focus-visible) {
   outline: 1px solid var(--text);
   outline-offset: 3px;
@@ -4570,7 +4573,7 @@ html.is-vk .chat-quota-buy { display: none !important; }
   font: 700 28px/1 var(--font-display);
   font-variant-numeric: tabular-nums;
   scroll-snap-align: center;
-  cursor: pointer;
+  cursor: inherit;
 }
 .ai-level-wheel [role="option"] span {
   opacity: calc(1 - .42 * var(--wheel-distance, 1));

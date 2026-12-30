@@ -6,7 +6,6 @@
    ========================================================================= */
 document.addEventListener('visibilitychange', onHomeVisibilityChange);
 document.addEventListener('DOMContentLoaded', () => {
-  initStockfish();
   updateModeIcon(homeSelectedMode);
   initSettingsPanel();
   initMenuPanel();
@@ -19,6 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initFeedbackModal();
   initPushSettings();
   showHomeScreen();
+  finishStartup();
   initSupabaseSession();
   openSharedCharacterFromUrl();
   openOnlineGameFromUrl();

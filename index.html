@@ -213,9 +213,7 @@
 </script>
 
 <!-- Язык интерфейса: словарь и t() нужны всем скриптам ниже -->
-<script src="js/i18n-en.js?v=20261229-daily"></script>
-<script src="js/i18n.js"></script>
-
+<script defer src="js/home-bundle-0.js?v=2cdaf1cf5d6e"></script>
 <!-- Применяем тему ДО первой отрисовки -->
 <script>
 const darkKnightFiles = {
@@ -260,7 +258,7 @@ function homeKnightSource(accent) {
 <link rel="preload" href="assests/fonts/cormorant-garamond-600-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assests/fonts/fonts.css" />
 
-<link rel="stylesheet" href="style.css?v=20261229-daily" />
+<link rel="stylesheet" href="style.css?v=20261230-speed" />
 <link rel="stylesheet" href="coat.css" />
 </head>
 <body>
@@ -285,12 +283,12 @@ function homeKnightSource(accent) {
 
     <div class="loading-status">
       <span id="loadingStatusText">Загрузка</span><span class="loading-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span>
-      <script>document.getElementById('loadingStatusText').textContent = t('Загрузка');</script>
+      <script>try { if (localStorage.getItem('chessLanguage') === 'en') document.getElementById('loadingStatusText').textContent = 'Loading'; } catch {}</script>
     </div>
   </div>
 </div>
 <!-- Раньше тяжёлых скриптов: анимация загрузки должна идти с первых кадров -->
-<script src="js/loading-background.js"></script>
+<script src="js/loading-background.js?v=20261230-speed"></script>
 
 <!-- ============ ГЛАВНЫЙ ЭКРАН ============ -->
 <div id="homeScreen" class="home-screen">
@@ -1694,65 +1692,28 @@ function homeKnightSource(accent) {
 <!-- Библиотеки лежат на самом сайте (vendor/, версия в имени файла), а не на CDN:
      сбой или блокировка CDN иначе ломает приложение целиком. -->
 <!-- jQuery (нужен для chessboard.js) -->
-<script src="vendor/jquery-3.7.1.min.js"></script>
+<script defer src="vendor/jquery-3.7.1.min.js"></script>
 
 <!-- chess.js — правила игры -->
-<script src="vendor/chess-0.10.3.min.js"></script>
+<script defer src="vendor/chess-0.10.3.min.js"></script>
 
 <!-- chessboard.js — визуальная доска -->
-<script src="vendor/chessboard-1.0.0.min.js"></script>
+<script defer src="vendor/chessboard-1.0.0.min.js"></script>
 
 <!-- Stockfish здесь не подключаем: он работает в воркере, js/engine.js сам грузит
      stockfish/stockfish-18-lite-single.js через new Worker(). VK Bridge нужен только
      внутри VK — его подгружает js/vk.js. -->
 
 <!-- Основной скрипт приложения -->
-<script src="js/achievement-icons.js"></script>
-<script src="achievements.js?v=20261229-daily"></script>
-<script src="vendor/supabase-js-2.118.0.js"></script>
+<script defer src="js/home-bundle-1.js?v=fad7a966089c"></script>
+<script defer src="vendor/supabase-js-2.118.0.js"></script>
 <!-- Логика приложения. Это обычные скрипты с общими глобальными именами,
      поэтому порядок важен: файл может сразу при загрузке пользоваться только
      тем, что объявлено в файлах выше. state.js — первым, main.js — последним. -->
-<script>translatePage();</script>
-<script src="js/analytics.js"></script>
-<script src="js/state.js?v=20261229-daily"></script>
-<script src="js/utils.js?v=20261229-daily"></script>
-<script src="js/vk.js?v=20261229-daily"></script>
-<script src="js/theme.js"></script>
-<script src="js/packs.js"></script>
-<script src="js/ai-api.js?v=20261229-daily"></script>
-<script src="js/tour-loader.js"></script>
-<script src="js/engine.js?v=20261206-release"></script>
-<script src="js/ai-prompts.js"></script>
-<script src="js/loading-screen.js"></script>
-<script src="js/home-screen.js?v=20261229-daily"></script>
-<script src="js/openings.js?v=20261206-release"></script>
-<script src="js/characters.js?v=20261229-daily"></script>
-<script defer src="js/character-name-catalog.js"></script>
-<script defer src="js/character-name-suggestion.js"></script>
-<script src="js/history.js?v=20261229-daily"></script>
-<script src="js/home-background.js?v=20261229-daily"></script>
-<script src="js/game.js?v=20261229-daily"></script>
-<script src="js/opponents.js?v=20261229-daily"></script>
-<script src="js/chat.js?v=20261229-daily"></script>
-<script src="js/analysis.js?v=20261206-release"></script>
-<script src="js/share.js?v=20261229-daily"></script>
-<script src="js/push.js?v=20261229-daily"></script>
-<script src="js/online.js?v=44b0adf"></script>
-<script src="js/draws.js?v=20261222-costs"></script>
-<script src="js/effects.js"></script>
-<script src="js/settings.js?v=20261229-daily"></script>
-<script src="js/profile-frames.js"></script>
-<script src="js/account.js?v=20261206-release"></script>
-<script src="js/side-panel.js?v=20261229-daily"></script>
-<script src="js/side-panel-views.js?v=20261229-daily"></script>
-<script src="js/onboarding.js?v=20261229-daily"></script>
-<script src="js/coat.js?v=20261229-daily"></script>
-<script src="js/coat-characters.js"></script>
-<script src="js/daily-catalog.js?v=20261229-daily"></script>
-<script src="js/character-library.js?v=20261229-daily"></script>
-<script src="js/membership.js?v=coat-page2"></script>
-<script src="js/main.js?v=20261229-daily"></script>
+
+<script defer src="js/analytics.js"></script>
+<script defer src="js/state.js?v=20261229-daily"></script>
+<script defer src="js/home-bundle-2.js?v=fc6640392859"></script>
 <script src="js/pwa.js"></script>
 
 <!-- Toast-уведомление -->

@@ -54,6 +54,8 @@ function restartStockfishEngine() {
 // timeout — для уже загруженного движка (перезапуск, занятость). Пока движок
 // ещё качается, ждём дольше: иначе ход за соперника сделал бы pickFallbackMove.
 function waitForEngine(timeout = 4000) {
+  // Разбор из истории можно открыть до первого запуска партии.
+  if (!stockfish) initStockfish();
   return new Promise((resolve) => {
     if (isEngineReady) return resolve(true);
     const start = Date.now();

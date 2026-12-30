@@ -31,24 +31,20 @@ function closeSettingsPanel() {
   if (typeof getCurrentView === 'function' && getCurrentView() === 'settings') navigateBack();
 }
 
-// Конь другого цвета грузится только при смене акцента — и меняется с
-// задержкой, пока качается картинка. Поэтому все цвета подгружаем и
-// декодируем заранее; ссылки держим, чтобы браузер их не выбросил.
+// Прогреваем варианты при открытии настроек (side-panel.js).
+// При обычном входе нужен только конь выбранного цвета.
 const homeKnightPreloaded = new Map();
 function preloadHomeKnights() {
   for (const accent of Object.keys(darkKnightFiles)) {
     const src = homeKnightSource(accent);
-    if (homeKnightPreloaded.has(src)) continue;
+    if (src === window.__homeKnightSrc || homeKnightPreloaded.has(src)) continue;
     const img = new Image();
+    img.fetchPriority = 'low';
     img.src = src;
     if (img.decode) img.decode().catch(() => {});
     homeKnightPreloaded.set(src, img);
   }
 }
-window.addEventListener('load', () => {
-  const idle = window.requestIdleCallback || (cb => setTimeout(cb, 1500));
-  idle(preloadHomeKnights);
-}, { once: true });
 
 function applyAccent(name) {
   document.documentElement.setAttribute('data-accent', name);

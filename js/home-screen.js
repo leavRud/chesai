@@ -99,6 +99,8 @@ document.querySelectorAll('.home-mode-btn').forEach(btn => {
 
 $id('homePlayText').addEventListener('click', () => {
   playSound('ui');
+  // Пока игрок выбирает уровень или соперника, движок уже загружается.
+  if (!stockfish && homeSelectedMode === 'ai') initStockfish();
   state.mode = homeSelectedMode;
   if (state.mode === 'friend') {
     // По ссылке или на одном устройстве — выбор в окне js/online.js
@@ -173,6 +175,54 @@ function renderAiLevelWheel() {
     return true;
   };
   window.addEventListener('resize', alignAfterResize);
+  const chooseIndex = index => {
+    chosenLevel = AI_LEVELS[Math.max(0, Math.min(AI_LEVELS.length - 1, index))].id;
+    centerAiLevelWheel();
+    syncAiLevelChoice();
+  };
+  // Один щелчок колеса часто равен 100–120 px, а строка всего 34–52 px.
+  // Мелкие движения тачпада складываем, не теряя направление.
+  let delta = 0, lastWheel = 0;
+  let drag = null, suppressClick = false;
+  wheel.addEventListener('wheel', event => {
+    if (event.ctrlKey || !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+    event.preventDefault();
+    if (drag) return;
+    if (event.timeStamp - lastWheel > 160 || delta * event.deltaY < 0) delta = 0;
+    lastWheel = event.timeStamp;
+    delta += event.deltaY;
+    if (event.deltaMode === WheelEvent.DOM_DELTA_PIXEL && Math.abs(delta) < wheelRowHeight / 2) return;
+    chooseIndex(AI_LEVELS.findIndex(level => level.id === chosenLevel) + Math.sign(delta));
+    delta = 0;
+  }, { passive: false });
+
+  // На сенсорном экране остаются нативные прокрутка и инерция.
+  wheel.addEventListener('pointerdown', event => {
+    suppressClick = false;
+    if (event.pointerType !== 'mouse' || event.button !== 0) return;
+    wheel.focus({ preventScroll: true });
+    drag = { id: event.pointerId, y: event.clientY, top: wheel.scrollTop };
+    event.target.setPointerCapture(event.pointerId);
+  });
+  wheel.addEventListener('pointermove', event => {
+    if (drag?.id !== event.pointerId) return;
+    const distance = drag.y - event.clientY;
+    if (!suppressClick && Math.abs(distance) < 4) return;
+    suppressClick = true;
+    wheel.classList.add('is-dragging');
+    wheel.scrollTop = drag.top + distance;
+  });
+  function finishDrag(event) {
+    if (drag?.id !== event.pointerId) return;
+    drag = null;
+    if (!suppressClick) return;
+    const index = Math.round(wheel.scrollTop / wheelRowHeight);
+    wheel.classList.remove('is-dragging');
+    chooseIndex(index);
+  }
+  wheel.addEventListener('pointerup', finishDrag);
+  wheel.addEventListener('pointercancel', finishDrag);
+  wheel.addEventListener('lostpointercapture', finishDrag);
   wheel.addEventListener('scroll', () => {
     if (!wheel.clientHeight || alignAfterResize()) return;
     const position = wheel.scrollTop / wheelRowHeight;
@@ -188,6 +238,7 @@ function renderAiLevelWheel() {
     }
   }, { passive: true });
   wheel.addEventListener('click', event => {
+    if (suppressClick && event.detail) return;
     const button = event.target.closest('[data-wheel-level]');
     if (!button) return;
     playSound('ui');
@@ -201,9 +252,7 @@ function renderAiLevelWheel() {
     const next = { ArrowUp: index - 1, ArrowDown: index + 1, Home: 0, End: AI_LEVELS.length - 1 }[event.key];
     if (next === undefined) return;
     event.preventDefault();
-    chosenLevel = AI_LEVELS[Math.max(0, Math.min(AI_LEVELS.length - 1, next))].id;
-    centerAiLevelWheel();
-    syncAiLevelChoice();
+    chooseIndex(next);
   });
 }
 

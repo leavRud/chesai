@@ -98,10 +98,6 @@ const LOADING_SWARM_MOVES = [[1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1
 let loadingSwarm = null;
 let loadingSnow = null;
 
-// Закончила ли анимация то, что должна показать, прежде чем экран скроется
-let resolveLoadingBackground;
-const loadingBackgroundReady = new Promise(resolve => { resolveLoadingBackground = resolve; });
-
 function placeLoadingKnight(knight) {
   const { cellW, cellH } = loadingSwarm.grid;
   const x = knight.col * cellW + cellW / 2;
@@ -153,37 +149,22 @@ function stepLoadingSwarm() {
   });
   if (swarm.knights.every(knight => knight.arrived)) {
     clearInterval(swarm.timer);
-    resolveLoadingBackground();
+
   }
 }
 
-// Заставку пора убирать (см. LOADING_SCREEN_MAX_MS в js/loading-screen.js), а
-// кольцо не собрано: прыжки тормозят, пока браузер выполняет тяжёлые скрипты.
-// Не обрываем анимацию, а досаживаем коней по очереди: каждые
-// LOADING_SWARM_HURRY_MS следующий по кругу встаёт на место плавным перелётом,
-// остальные продолжают прыгать. 12 коней — не больше полутора секунд.
-const LOADING_SWARM_HURRY_MS = 110;
+// Последний прыжок совпадает с затуханием заставки. Не задерживаем меню,
+// если страница готова раньше, чем все кони закончили свой маршрут.
 function hurryLoadingSwarm() {
-  const swarm = loadingSwarm;
-  if (!swarm || swarm.hurried || swarm.knights.every(knight => knight.arrived)) return;
-  swarm.hurried = true;
-  clearInterval(swarm.timer);
-  swarm.timer = setInterval(() => {
-    const next = swarm.knights.find(knight => !knight.arrived);
-    if (next) {
-      Object.assign(next, { row: next.goalRow, col: next.goalCol, arrived: true });
-      next.el.style.transitionDuration = '0.3s';
-      next.el.classList.add('is-lit');
-      placeLoadingKnight(next);
-    }
-    swarm.knights.forEach(knight => {
-      if (!knight.arrived && hopLoadingKnight(knight, false)) placeLoadingKnight(knight);
-    });
-    if (swarm.knights.every(knight => knight.arrived)) {
-      clearInterval(swarm.timer);
-      resolveLoadingBackground();
-    }
-  }, LOADING_SWARM_HURRY_MS);
+  if (!loadingSwarm) return;
+  clearInterval(loadingSwarm.timer);
+  for (const knight of loadingSwarm.knights) {
+    if (knight.arrived) continue;
+    Object.assign(knight, { row: knight.goalRow, col: knight.goalCol, arrived: true });
+    knight.el.style.transitionDuration = '0.2s';
+    knight.el.classList.add('is-lit');
+    placeLoadingKnight(knight);
+  }
 }
 
 function resizeLoadingSwarm() {
@@ -223,7 +204,7 @@ function startLoadingSwarm(layer) {
       Object.assign(knight, { row: knight.goalRow, col: knight.goalCol, arrived: true });
       knight.el.classList.add('is-lit');
     });
-    resolveLoadingBackground();
+
   } else {
     loadingSwarm.timer = setInterval(stepLoadingSwarm, LOADING_SWARM_HOP_MS);
   }
@@ -294,7 +275,7 @@ function startLoadingSnow(layer) {
   resizeLoadingSnow();
   window.addEventListener('resize', resizeLoadingSnow);
   loadingSnow.raf = requestAnimationFrame(drawLoadingSnow);
-  resolveLoadingBackground(); // снегопаду нечего дожидаться
+
 }
 
 /* =========================================================================
