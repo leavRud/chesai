@@ -1827,8 +1827,7 @@ function hideLoadingScreen() {
 async function finishStartup() {
   const fonts = document.fonts?.ready || Promise.resolve();
   const grace = new Promise(resolve => setTimeout(resolve, 150));
-  await Promise.race([fonts, grace]);
-  hurryLoadingSwarm();
+  await Promise.all([Promise.race([fonts, grace]), waitForLoadingSwarm()]);
   hideLoadingScreen();
 }
 
@@ -4465,7 +4464,7 @@ function initHomeFigures() {
 
   if (homeAnimationInterval) clearInterval(homeAnimationInterval);
   homeAnimationInterval = setInterval(() => {
-    if (figureState) updateFigures();
+    if (figureState && !loadingSwarm && performance.now() >= (figureState.moveAfter ?? 0)) updateFigures();
   }, HOME_KNIGHT_TICK_MS);
 
   window.addEventListener('mousemove', onHomeMouseMove);
@@ -4476,6 +4475,8 @@ function initHomeFigures() {
 // Кони с экрана загрузки становятся роем: те же клетки, что и у кольца
 function adoptLoadingSwarm(knights) {
   if (!figureState) return;
+  // Пока заставка растворяется, оба слоя показывают одно и то же кольцо.
+  figureState.moveAfter = performance.now() + 260;
   figureState.figures.forEach((fig, i) => {
     const { row, col } = knights[i];
     Object.assign(fig, { row, col, prevRow: row, prevCol: col });

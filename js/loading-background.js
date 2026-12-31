@@ -85,130 +85,121 @@ function drawHomeSnowGlyph(ctx, f, snow, size, alpha) {
 }
 
 /* =========================================================================
-   «СБОР РОЯ»: кони прыгают к логотипу и встают кольцом, оно и есть прогресс
-   Места занимают строго по часовой стрелке, начиная сверху: конь, который
-   уже рядом, ждёт, пока встанет предыдущий. Встал — сразу загорается.
+   «СБОР РОЯ». Время отсчитывается с появления заставки, а не с готовности
+   страницы. Кони садятся по часовой стрелке, начиная с верхнего.
    ========================================================================= */
-const LOADING_SWARM_SIZE = 12;      // столько же коней на главном экране
-const LOADING_SWARM_HOP_MS = 170;
-const LOADING_SWARM_ARRIVE_CELLS = 3; // отсюда конь одним прыжком встаёт на место
-const LOADING_SWARM_RADIUS = 165;   // px: кольцо обходит логотип и подпись
+const LOADING_SWARM_SIZE = 12;
+const LOADING_SWARM_RADIUS = 165;
+const LOADING_SWARM_FIRST_MS = 280;
+const LOADING_SWARM_STEP_MS = 46;
+const LOADING_SWARM_HOLD_MS = 145;
 const LOADING_SWARM_MOVES = [[1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1], [-2, 1], [-1, 2]];
 
 let loadingSwarm = null;
 let loadingSnow = null;
 
-function placeLoadingKnight(knight) {
-  const { cellW, cellH } = loadingSwarm.grid;
-  const x = knight.col * cellW + cellW / 2;
-  const y = knight.row * cellH + cellH / 2;
-  knight.el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
+function loadingCellTransform(row, col, grid) {
+  return `translate(${(col + 0.5) * grid.cellW}px, ${(row + 0.5) * grid.cellH}px) translate(-50%, -50%)`;
 }
 
-// Клетки кольца: равномерно по кругу вокруг центра экрана, начиная сверху
 function layoutLoadingRing() {
-  const { rect, cellW, cellH } = loadingSwarm.grid;
+  const { grid, knights } = loadingSwarm;
+  const { rect, cellW, cellH } = grid;
   const radius = Math.min(LOADING_SWARM_RADIUS, rect.width / 2 - cellW * 1.5, rect.height / 2 - cellH * 1.5);
-  loadingSwarm.knights.forEach((knight, i) => {
-    const angle = i / LOADING_SWARM_SIZE * Math.PI * 2 - Math.PI / 2;
-    knight.goalCol = Math.round((rect.width / 2 + Math.cos(angle) * radius) / cellW - 0.5);
-    knight.goalRow = Math.round((rect.height / 2 + Math.sin(angle) * radius) / cellH - 0.5);
+  knights.forEach((knight, i) => {
+    const angle = i / knights.length * Math.PI * 2 - Math.PI / 2;
+    knight.col = Math.floor((rect.width / 2 + Math.cos(angle) * radius) / cellW);
+    knight.row = Math.floor((rect.height / 2 + Math.sin(angle) * radius) / cellH);
+    knight.el.style.transform = loadingCellTransform(knight.row, knight.col, grid);
   });
 }
 
-function hopLoadingKnight(knight, mayArrive) {
-  const { rows, cols } = loadingSwarm.grid;
-  const distance = (row, col) => Math.abs(row - knight.goalRow) + Math.abs(col - knight.goalCol);
-  if (distance(knight.row, knight.col) <= LOADING_SWARM_ARRIVE_CELLS) {
-    if (!mayArrive) return false; // рядом с местом, но очередь ещё не дошла
-    knight.row = knight.goalRow;
-    knight.col = knight.goalCol;
-    knight.arrived = true;
-    knight.el.classList.add('is-lit');
-    return true;
+// Строим путь от кольца наружу и проигрываем в обратную сторону. Так даже
+// последний прыжок — ход коня, а длина маршрута не зависит от ширины экрана.
+function loadingKnightFrames(knight, grid, hops) {
+  const route = [{ row: knight.row, col: knight.col }];
+  for (let i = 0; i < hops; i++) {
+    const from = route.at(-1);
+    let best, score = -Infinity;
+    for (const [dc, dr] of LOADING_SWARM_MOVES) {
+      const row = from.row + dr, col = from.col + dc;
+      if (row < 0 || row >= grid.rows || col < 0 || col >= grid.cols) continue;
+      if (route.some(cell => cell.row === row && cell.col === col)) continue;
+      const value = Math.hypot(row - knight.row, col - knight.col) + Math.random() * 1.6;
+      if (value > score) { best = { row, col }; score = value; }
+    }
+    if (!best) break;
+    route.push(best);
   }
-  let best = null;
-  for (const [dc, dr] of LOADING_SWARM_MOVES) {
-    const row = knight.row + dr;
-    const col = knight.col + dc;
-    if (row < 0 || row >= rows || col < 0 || col >= cols) continue;
-    if (!best || distance(row, col) < distance(best.row, best.col)) best = { row, col };
-  }
-  if (best) Object.assign(knight, best);
-  return true;
-}
-
-function stepLoadingSwarm() {
-  const swarm = loadingSwarm;
-  if (!swarm) return;
-  // Встать на место за один прыжок может только следующий по кругу конь
-  const next = swarm.knights.findIndex(knight => !knight.arrived);
-  swarm.knights.forEach((knight, i) => {
-    if (knight.arrived) return;
-    if (hopLoadingKnight(knight, i === next)) placeLoadingKnight(knight);
-  });
-  if (swarm.knights.every(knight => knight.arrived)) {
-    clearInterval(swarm.timer);
-
-  }
-}
-
-// Последний прыжок совпадает с затуханием заставки. Не задерживаем меню,
-// если страница готова раньше, чем все кони закончили свой маршрут.
-function hurryLoadingSwarm() {
-  if (!loadingSwarm) return;
-  clearInterval(loadingSwarm.timer);
-  for (const knight of loadingSwarm.knights) {
-    if (knight.arrived) continue;
-    Object.assign(knight, { row: knight.goalRow, col: knight.goalCol, arrived: true });
-    knight.el.style.transitionDuration = '0.2s';
-    knight.el.classList.add('is-lit');
-    placeLoadingKnight(knight);
-  }
+  return route.reverse().map(({ row, col }, i) => ({
+    transform: loadingCellTransform(row, col, grid),
+    color: i === route.length - 1 ? 'var(--gold)' : 'var(--text-muted)',
+    easing: 'cubic-bezier(.25,.05,.35,1)',
+  }));
 }
 
 function resizeLoadingSwarm() {
   if (!loadingSwarm) return;
-  loadingSwarm.grid = computeHomeGrid(loadingSwarm.layer, '.loading-board-bg');
+  const { layer, knights } = loadingSwarm;
+  loadingSwarm.grid = computeHomeGrid(layer, '.loading-board-bg');
   layoutLoadingRing();
-  loadingSwarm.knights.forEach(knight => {
-    if (knight.arrived) {
-      knight.row = knight.goalRow;
-      knight.col = knight.goalCol;
+  // При повороте экрана меняем клетки, но не перезапускаем отсчёт.
+  for (const knight of knights) {
+    if (knight.flight?.playState === 'running') {
+      knight.flight.effect.setKeyframes(loadingKnightFrames(knight, loadingSwarm.grid, knight.hops));
     }
-    placeLoadingKnight(knight);
-  });
+  }
 }
 
 function startLoadingSwarm(layer) {
   const grid = computeHomeGrid(layer, '.loading-board-bg');
-  const knights = [];
-  for (let i = 0; i < LOADING_SWARM_SIZE; i++) {
+  const knights = Array.from({ length: LOADING_SWARM_SIZE }, () => {
     const el = document.createElement('div');
     el.className = 'loading-swarm-knight';
     el.textContent = '♞';
     layer.appendChild(el);
-    knights.push({
-      el,
-      row: Math.floor(Math.random() * grid.rows),
-      col: Math.floor(Math.random() * grid.cols),
-      arrived: false,
-    });
-  }
-  loadingSwarm = { layer, grid, knights, timer: 0 };
+    return { el };
+  });
+  loadingSwarm = { layer, grid, knights };
   layoutLoadingRing();
   window.addEventListener('resize', resizeLoadingSwarm);
 
-  if (isLiteMode() || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    knights.forEach(knight => {
-      Object.assign(knight, { row: knight.goalRow, col: knight.goalCol, arrived: true });
-      knight.el.classList.add('is-lit');
-    });
-
-  } else {
-    loadingSwarm.timer = setInterval(stepLoadingSwarm, LOADING_SWARM_HOP_MS);
+  if (isLiteMode() || matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      document.hidden || !layer.animate) {
+    for (const { el } of knights) el.classList.add('is-lit');
+    return;
   }
-  knights.forEach(placeLoadingKnight);
+
+  // Браузер проигрывает все траектории параллельно, без очереди таймеров.
+  const flights = knights.map((knight, i) => {
+    const duration = LOADING_SWARM_FIRST_MS + i * LOADING_SWARM_STEP_MS;
+    knight.hops = Math.round(duration / 110);
+    knight.flight = knight.el.animate(loadingKnightFrames(knight, grid, knight.hops), duration);
+    // Если браузер отменил переход, базовый transform уже указывает на место в кольце.
+    const land = () => knight.el.classList.add('is-lit');
+    return knight.flight.finished.then(land, land);
+  });
+  const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+  // Отсчёт страховки идёт параллельно полётам, в том числе при медленной загрузке.
+  loadingSwarm.ready = Promise.race([
+    Promise.all(flights).then(() => delay(LOADING_SWARM_HOLD_MS)),
+    delay(1150),
+  ]);
+}
+
+// В фоновой вкладке браузер может приостановить анимации. Не держим из-за
+// этого готовое меню под заставкой.
+async function waitForLoadingSwarm() {
+  if (!loadingSwarm?.ready || document.hidden) return;
+  const controller = new AbortController();
+  const hidden = new Promise(resolve => {
+    document.addEventListener('visibilitychange', resolve, { once: true, signal: controller.signal });
+  });
+  try {
+    await Promise.race([loadingSwarm.ready, hidden]);
+  } finally {
+    controller.abort();
+  }
 }
 
 /* =========================================================================
@@ -275,7 +266,6 @@ function startLoadingSnow(layer) {
   resizeLoadingSnow();
   window.addEventListener('resize', resizeLoadingSnow);
   loadingSnow.raf = requestAnimationFrame(drawLoadingSnow);
-
 }
 
 /* =========================================================================
@@ -285,7 +275,9 @@ function startLoadingSnow(layer) {
 // Вызывается в момент скрытия экрана: главный экран продолжает с того же места
 function finishLoadingBackground() {
   if (loadingSwarm) {
-    clearInterval(loadingSwarm.timer);
+    for (const { flight } of loadingSwarm.knights) {
+      if (flight && flight.playState !== 'finished') flight.finish();
+    }
     window.removeEventListener('resize', resizeLoadingSwarm);
     adoptLoadingSwarm(loadingSwarm.knights);
     loadingSwarm = null;

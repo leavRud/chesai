@@ -19,7 +19,6 @@ function hideLoadingScreen() {
 async function finishStartup() {
   const fonts = document.fonts?.ready || Promise.resolve();
   const grace = new Promise(resolve => setTimeout(resolve, 150));
-  await Promise.race([fonts, grace]);
-  hurryLoadingSwarm();
+  await Promise.all([Promise.race([fonts, grace]), waitForLoadingSwarm()]);
   hideLoadingScreen();
 }

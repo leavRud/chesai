@@ -1304,7 +1304,6 @@ html:not([data-home-bg="snow"]) .loading-ring { display: none; }
   top: 0; left: 0;
   font-size: 30px;
   color: var(--text-muted);
-  transition: transform 0.16s ease-out, color 0.3s ease;
   will-change: transform;
 }
 .loading-swarm-knight.is-lit { color: var(--gold); }
