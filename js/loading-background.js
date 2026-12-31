@@ -171,18 +171,21 @@ function startLoadingSwarm(layer) {
   }
 
   // Браузер проигрывает все траектории параллельно, без очереди таймеров.
-  const flights = knights.map((knight, i) => {
+  let landed = Promise.resolve();
+  knights.forEach((knight, i) => {
     const duration = LOADING_SWARM_FIRST_MS + i * LOADING_SWARM_STEP_MS;
     knight.hops = Math.round(duration / 110);
     knight.flight = knight.el.animate(loadingKnightFrames(knight, grid, knight.hops), duration);
     // Если браузер отменил переход, базовый transform уже указывает на место в кольце.
-    const land = () => knight.el.classList.add('is-lit');
-    return knight.flight.finished.then(land, land);
+    // После занятого кадра браузер может завершить несколько полётов в любом
+    // порядке. Упорядочиваем только подсветку, сами прыжки уже идут параллельно.
+    const finished = knight.flight.finished.catch(() => {});
+    landed = Promise.all([landed, finished]).then(() => knight.el.classList.add('is-lit'));
   });
   const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
   // Отсчёт страховки идёт параллельно полётам, в том числе при медленной загрузке.
   loadingSwarm.ready = Promise.race([
-    Promise.all(flights).then(() => delay(LOADING_SWARM_HOLD_MS)),
+    landed.then(() => delay(LOADING_SWARM_HOLD_MS)),
     delay(1150),
   ]);
 }
