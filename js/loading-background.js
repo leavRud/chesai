@@ -93,6 +93,7 @@ const LOADING_SWARM_RADIUS = 165;
 const LOADING_SWARM_FIRST_MS = 280;
 const LOADING_SWARM_STEP_MS = 46;
 const LOADING_SWARM_HOLD_MS = 145;
+const LOADING_SWARM_WAITING = 2;
 const LOADING_SWARM_MOVES = [[1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1], [-2, 1], [-1, 2]];
 
 let loadingSwarm = null;
@@ -124,6 +125,8 @@ function loadingKnightFrames(knight, grid, hops) {
     for (const [dc, dr] of LOADING_SWARM_MOVES) {
       const row = from.row + dr, col = from.col + dc;
       if (row < 0 || row >= grid.rows || col < 0 || col >= grid.cols) continue;
+      // Маршрут не занимает чужое место и не проходит через две свободные клетки.
+      if (loadingSwarm.knights.some(k => k.row === row && k.col === col)) continue;
       if (route.some(cell => cell.row === row && cell.col === col)) continue;
       const value = Math.hypot(row - knight.row, col - knight.col) + Math.random() * 1.6;
       if (value > score) { best = { row, col }; score = value; }
@@ -138,6 +141,12 @@ function loadingKnightFrames(knight, grid, hops) {
   }));
 }
 
+function swarmFrames(knight, grid) {
+  knight.frames = loadingKnightFrames(knight, grid, knight.hops);
+  // В режиме ожидания последняя клетка вообще не входит в траекторию.
+  return knight.waiting ? knight.frames.slice(0, -1) : knight.frames;
+}
+
 function resizeLoadingSwarm() {
   if (!loadingSwarm) return;
   const { layer, knights } = loadingSwarm;
@@ -146,19 +155,19 @@ function resizeLoadingSwarm() {
   // При повороте экрана меняем клетки, но не перезапускаем отсчёт.
   for (const knight of knights) {
     if (knight.flight?.playState === 'running') {
-      knight.flight.effect.setKeyframes(loadingKnightFrames(knight, loadingSwarm.grid, knight.hops));
+      knight.flight.effect.setKeyframes(swarmFrames(knight, loadingSwarm.grid));
     }
   }
 }
 
 function startLoadingSwarm(layer) {
   const grid = computeHomeGrid(layer, '.loading-board-bg');
-  const knights = Array.from({ length: LOADING_SWARM_SIZE }, () => {
+  const knights = Array.from({ length: LOADING_SWARM_SIZE }, (_, i) => {
     const el = document.createElement('div');
     el.className = 'loading-swarm-knight';
     el.textContent = '♞';
     layer.appendChild(el);
-    return { el };
+    return { el, waiting: i >= LOADING_SWARM_SIZE - LOADING_SWARM_WAITING };
   });
   loadingSwarm = { layer, grid, knights };
   layoutLoadingRing();
@@ -166,41 +175,95 @@ function startLoadingSwarm(layer) {
 
   if (isLiteMode() || matchMedia('(prefers-reduced-motion: reduce)').matches ||
       document.hidden || !layer.animate) {
-    for (const { el } of knights) el.classList.add('is-lit');
+    for (const { el, waiting } of knights) {
+      if (waiting) el.hidden = true;
+      else el.classList.add('is-lit');
+    }
     return;
   }
 
   // Браузер проигрывает все траектории параллельно, без очереди таймеров.
   let landed = Promise.resolve();
   knights.forEach((knight, i) => {
-    const duration = LOADING_SWARM_FIRST_MS + i * LOADING_SWARM_STEP_MS;
-    knight.hops = Math.round(duration / 110);
-    knight.flight = knight.el.animate(loadingKnightFrames(knight, grid, knight.hops), duration);
+    knight.fastMs = LOADING_SWARM_FIRST_MS + i * LOADING_SWARM_STEP_MS;
+    knight.hops = Math.round(knight.fastMs / 110);
+    // Интервалы между первыми десятью посадками растут. Последние два
+    // коня прыгают туда и обратно, сколько бы ни грузилось приложение.
+    const timing = knight.waiting
+      ? { duration: 1250, direction: 'alternate', iterations: Infinity }
+      : { duration: LOADING_SWARM_FIRST_MS + 120 * i + 32 * i * i };
+    knight.flight = knight.el.animate(swarmFrames(knight, grid), timing);
     // Если браузер отменил переход, базовый transform уже указывает на место в кольце.
     // После занятого кадра браузер может завершить несколько полётов в любом
     // порядке. Упорядочиваем только подсветку, сами прыжки уже идут параллельно.
     const finished = knight.flight.finished.catch(() => {});
     landed = Promise.all([landed, finished]).then(() => knight.el.classList.add('is-lit'));
   });
-  const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
-  // Отсчёт страховки идёт параллельно полётам, в том числе при медленной загрузке.
-  loadingSwarm.ready = Promise.race([
-    landed.then(() => delay(LOADING_SWARM_HOLD_MS)),
-    delay(1150),
-  ]);
+  loadingSwarm.landed = landed;
+}
+
+// Сигнал от finishStartup. Продолжаем полёт из текущей точки, не повторяя
+// уже сделанные прыжки, даже если конь двигался в обратном направлении.
+function completeLoadingRing(knights) {
+  let remaining = 0;
+  for (const knight of knights) {
+    const { el, flight, waiting } = knight;
+    if (!flight) {
+      if (waiting) {
+        el.hidden = false;
+        el.classList.add('is-lit');
+      }
+      continue;
+    }
+    if (flight.playState === 'finished') continue;
+    const { duration, progress } = flight.effect.getComputedTiming();
+    const elapsed = flight.currentTime ?? 0;
+    if (waiting) {
+      knight.waiting = false;
+      const hops = knight.frames.length - 1;
+      flight.currentTime = duration * (progress ?? 0) * (hops - 1) / hops;
+      flight.effect.setKeyframes(knight.frames);
+      flight.effect.updateTiming({ direction: 'normal', iterations: 1 });
+    }
+    // У ожидающих коней может оставаться всего один прыжок. Растягиваем
+    // его до своей очереди, чтобы они не обогнали остальных.
+    const finalJump = waiting ? 190 + (knight === knights.at(-1) ? 62 : 0) : 0;
+    const timeLeft = Math.max(knight.fastMs - elapsed, 100 + remaining * 36, finalJump);
+    const rate = (duration - (flight.currentTime ?? 0)) / timeLeft;
+    flight.playbackRate = waiting ? rate : Math.max(1, rate);
+    remaining++;
+  }
 }
 
 // В фоновой вкладке браузер может приостановить анимации. Не держим из-за
 // этого готовое меню под заставкой.
 async function waitForLoadingSwarm() {
-  if (!loadingSwarm?.ready || document.hidden) return;
+  if (!loadingSwarm) return;
+  if (!loadingSwarm.landed || document.hidden) {
+    completeLoadingRing(loadingSwarm.knights);
+    return;
+  }
   const controller = new AbortController();
+  // Страховка от остановки анимаций запускается только после готовности меню.
+  const timeout = setTimeout(() => controller.abort(), 1100);
   const hidden = new Promise(resolve => {
+    controller.signal.addEventListener('abort', resolve, { once: true });
     document.addEventListener('visibilitychange', resolve, { once: true, signal: controller.signal });
   });
   try {
-    await Promise.race([loadingSwarm.ready, hidden]);
+    // Первый кадр после разбора скриптов может всё ещё иметь время начала
+    // загрузки скрипта. Даём браузеру обновить шкалу времени анимаций.
+    const freshFrame = new Promise(resolve => requestAnimationFrame(time => {
+      if (performance.now() - time > 40) requestAnimationFrame(resolve);
+      else resolve();
+    }));
+    await Promise.race([freshFrame, hidden]);
+    completeLoadingRing(loadingSwarm.knights);
+    const ring = loadingSwarm.landed.then(() =>
+      new Promise(resolve => setTimeout(resolve, LOADING_SWARM_HOLD_MS)));
+    await Promise.race([ring, hidden]);
   } finally {
+    clearTimeout(timeout);
     controller.abort();
   }
 }
