@@ -6286,12 +6286,150 @@ function humanMoveBonus(d, ctx) {
   return bonus;
 }
 
+// Lichess blitz, see docs/blitz-levels.md. Interpolate so a rating change
+// doesn't produce a sudden change in how often a character takes a piece.
+// Elo, pawn, minor piece, rook. The 400–599 weights remain unchanged.
+const CHARACTER_CAPTURE_WEIGHTS = [
+  [600, 240, 200, 300],
+  [800, 280, 230, 260],
+  [1200, 210, 175, 185],
+  [1800, 150, 125, 120],
+  [2200, 110, 85, 0],
+  [2500, 70, 55, 0],
+  [2600, 0, 0, 0],
+];
+
+function characterCaptureWeight(elo, value) {
+  const column = value === 5 ? 3 : value === 3 ? 2 : 1;
+  const table = CHARACTER_CAPTURE_WEIGHTS;
+  if (elo <= table[0][0]) return table[0][column];
+  for (let i = 1; i < table.length; i++) {
+    const a = table[i - 1], b = table[i];
+    if (elo <= b[0]) {
+      const t = (elo - a[0]) / (b[0] - a[0]);
+      return a[column] + t * (b[column] - a[column]);
+    }
+  }
+  return 0;
+}
+
+// Учитываем только близкие к лучшему взятия без немедленного ответа.
+// Знак перевеса не влияет на прибавку.
+function characterCaptureBonuses(c, moves, game, lastMove) {
+  if (state.mode !== 'characters' || !(c.elo >= 400 && c.elo < 2600) ||
+      c.chessKnowledge === 'none' || !moves.some(m => m.isCapture) || game.in_check()) return null;
+  const best = moves[0].score;
+  if (!Number.isFinite(best) || Math.abs(best) >= 2500 || moves.some(m => m.san.endsWith('#'))) return null;
+  // Don't divert attention from a queen in another candidate line.
+  if (c.elo >= 600 && moves.some(m => m.isCapture && game.get(m.uci.slice(2, 4))?.type === 'q')) return null;
+  const bonuses = new Map();
+  let highest = 0;
+  for (const move of moves) {
+    if (!move.isCapture || move.uci.length !== 4 || !Number.isFinite(move.score) ||
+        move.score > best || best - move.score > 100) continue;
+    const to = move.uci.slice(2);
+    const taken = game.move({ from: move.uci.slice(0, 2), to });
+    if (!taken) continue;
+    const replies = game.moves({ verbose: true });
+    const unsafe = !replies.length || game.insufficient_material() ||
+      replies.some(reply => (reply.captured && reply.to === to) || reply.san.endsWith('#'));
+    game.undo();
+    if (unsafe) continue;
+    if (taken.captured === 'q' || (lastMove?.captured && lastMove.to === to)) return null;
+    const value = NATURAL_PIECE_VALUE[taken.captured];
+    if (value < highest) continue;
+    if (value > highest) bonuses.clear();
+    highest = value;
+    bonuses.set(move.uci, characterCaptureWeight(c.elo, value));
+  }
+  return bonuses;
+}
+
+// Отдельный выбор для мата в один. Другие матовые линии могут отставать
+// всего на 10–20 единиц, хотя завершить партию можно уже сейчас.
+const CHARACTER_MATE_CHANCES = [
+  [400, 0.18], [600, 0.32], [800, 0.46], [1000, 0.52],
+  [1300, 0.60], [1600, 0.66], [2100, 0.66], [2400, 0.72],
+  [2600, 0.72],
+];
+
+// Учитываем только пропуски после реально сыгранного хода. Откат хода
+// исключает его из подсчёта, новая партия получает отдельную историю.
+const characterMateHistory = new WeakMap();
+function recordCharacterMateMiss(game, topScore, chosenScore) {
+  if (topScore !== 99999 || chosenScore == null || chosenScore === 99999) return;
+  const ply = state.fenHistory.length - 1;
+  const records = (characterMateHistory.get(game) || [])
+    .filter(r => r.ply < ply && state.fenHistory[r.ply] === r.fen);
+  records.push({ ply, fen: state.fenHistory[ply], side: game.turn() === 'w' ? 'b' : 'w' });
+  characterMateHistory.set(game, records);
+}
+
+function characterMateMisses(game, side) {
+  return characterMateHistory.get(game)?.filter(r =>
+    r.side === side && state.fenHistory[r.ply] === r.fen).length || 0;
+}
+
+const CHARACTER_REPEAT_MATE_CHANCES = [
+  [400, 0.14], [600, 0.29], [800, 0.38], [1000, 0.42],
+  [1300, 0.53], [1500, 0.55], [2400, 0.55], [2600, 0.68],
+];
+
+function characterMateChance(elo, misses = 0) {
+  // От 2600 пропустить мат можно только ради другого мата. Примерно
+  // в половине первых позиций такой альтернативы нет. См. docs/blitz-repeat.md.
+  if (elo >= 2600) return misses ? 0.56 : 0.62;
+  const points = misses ? CHARACTER_REPEAT_MATE_CHANCES : CHARACTER_MATE_CHANCES;
+  const rating = clamp(Number(elo) || 1000, points[0][0], points.at(-1)[0]);
+  for (let i = 1; i < points.length; i++) {
+    const [high, end] = points[i];
+    if (rating <= high) {
+      const [low, start] = points[i - 1];
+      const base = start + (end - start) * (rating - low) / (high - low);
+      return misses >= 4 ? Math.max(0.14, base - 0.12) : base;
+    }
+  }
+  return points.at(-1)[1];
+}
+
+function pickCharacterMate(fen, candidates, c) {
+  if (state.mode !== 'characters' || c.chessKnowledge === 'none' ||
+      !candidates.some(m => m.score === 99999)) return null;
+  const game = new Chess(fen);
+  const mating = new Set(game.moves({ verbose: true }).filter(m => m.san.endsWith('#'))
+    .map(m => m.from + m.to + (m.promotion || '')));
+  const finishes = candidates.filter(m => mating.has(m.move));
+  if (!finishes.length) return null;
+
+  // При промахе оставляем другое матовое продолжение или явный перевес.
+  // Без подходящего варианта завершаем партию сразу. См. docs/blitz-mate.md.
+  const longer = candidates.filter(m => m.score > 50000 && m.score < 99999).length;
+  const chance = characterMateChance(c.elo, characterMateMisses(state.game, game.turn()))
+    + (finishes.length > 1 ? 0.04 : 0)
+    - (longer >= 3 && c.elo < 2400 ? 0.05 : 0);
+  if (Math.random() >= chance) {
+    const other = candidates.find(m => !mating.has(m.move) &&
+      Number.isFinite(m.score) && m.score >= 350 && m.score < 99999);
+    if (other && (c.elo < 2600 || other.score > 50000)) {
+      const uci = other.move;
+      const move = game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || 'q' });
+      if (move && !game.in_draw() && !game.moves().some(san => san.endsWith('#'))) {
+        const key = game.fen().split(' ').slice(0, 4).join(' ');
+        if (!state.fenHistory?.some(prev => prev.startsWith(key + ' '))) return other;
+      }
+    }
+  }
+  return finishes[Math.floor(Math.random() * finishes.length)];
+}
+
 // Выбор хода по характеру — локально, без нейросети. Каждому варианту движка
 // даём вес по потере оценки (чем слабее персонаж, тем меньше его это
 // волнует) и по вкусу персонажа: агрессивные тянутся к взятиям и шахам,
 // любители жертв — к рискованным взятиям, осторожные — к рокировке.
 // Ход выбирается случайно пропорционально весу.
 function pickCharacterMove(fen, candidates, c = characterNow()) {
+  const mate = pickCharacterMate(fen, candidates, c);
+  if (mate) return mate;
   const policy = characterMovePolicy(c);
   const topScore = choiceScore(candidates[0].score);
   // Подставили фигуру — лучший ход на 2+ пешки сильнее остальных. Чаще всего
@@ -6314,8 +6452,9 @@ function pickCharacterMove(fen, candidates, c = characterNow()) {
     lastOwn: history.length >= 2 ? history[history.length - 2] : null,
   };
 
+  const captureBonuses = characterCaptureBonuses(c, described, game, history.at(-1));
   const logits = described.map((d) => {
-    let bonus = 0;
+    let bonus = captureBonuses?.get(d.uci) || 0;
     if (d.isCapture) bonus += 25 * traitK(c.aggression) + 20 * traitK(c.sacrifice);
     if (d.tags.includes('шах')) bonus += 30 * traitK(c.aggression) + 15 * traitK(c.combination);
     if (d.tags.includes('рокировка')) bonus += 25 * policy.caution;
@@ -6524,6 +6663,7 @@ async function requestCharacterMove() {
     detectCharacterMoveFlavor(chosenScore, topScore, moveObj);
     state.characterEloLog.push(characterNow().elo);
     state.fenHistory.push(state.game.fen());
+    recordCharacterMateMiss(state.game, topScore, chosenScore);
     onMoveMade(moveObj, false);
   }
   state.isThinking = false;
